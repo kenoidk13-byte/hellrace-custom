@@ -470,7 +470,7 @@ k.fillStyle='#fff';k.font='bold 32px "Russo One",sans-serif';k.textAlign='center
 const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));tag.scale.set(3.2,.8,1);tag.position.y=2.4;g.add(tag);
 return{g,p,type,item,wait:0}});
 let mines=[];
-function reset(newTrack=true){stopMusic(0);if(newTrack)armMusic();tick=9;clearFx();shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
+function reset(newTrack=true){stopMusic(0);if(newTrack)armMusic();tick=9;clearFx();if(ships)ships.forEach(clearWreck);shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
 crates.forEach(c=>{c.wait=0;c.g.visible=true});
 // all five cars start side by side on one line
 ships=names.map((n,k)=>{const i=N-8,off=[0,-3,3,-6,6][k],a=Math.atan2(tan[i].x,tan[i].z),m=models[k];
@@ -560,8 +560,13 @@ function wave(p,color,size,life){const m=new T.Mesh(ringGeo,new T.MeshBasicMater
 addFx(m,life,(f,k)=>{m.scale.setScalar(1+size*(1-(1-k)**2));m.material.opacity=(1-k)*.9})}
 function spark(p,color,v,life){const m=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.position.copy(p);m.scale.setScalar(.4);
 addFx(m,life,(f,k,dt)=>{v.y-=22*dt;m.position.addScaledVector(v,dt);m.material.opacity=1-k;m.scale.setScalar(.4*(1-k*.5))})}
-// the destroyed car breaks into actual pieces of its own body and wheels
+function clearWreck(s){const w=s.wreck;if(!w)return;
+w.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});S.remove(w);
+for(const m of w.userData.pieces||[]){S.remove(m);m.geometry.dispose();m.material.dispose()}
+s.wreck=null}
+// the destroyed car leaves a burning frame; hood, doors, roof and wheels work loose and fall off
 function shatter(s){
+clearWreck(s);
 s.g.updateMatrixWorld(true);
 const origin=s.p.clone(),nm=new T.Matrix3(),buckets=new Map();
 s.g.traverse(o=>{
@@ -586,22 +591,42 @@ s.g.traverse(o=>{
    if(col)b.c.push(col.getX(idx?idx.getX(j):j),col.getY(idx?idx.getX(j):j),col.getZ(idx?idx.getX(j):j))}
  }
 });
-for(const b of buckets.values()){
- b.cx/=b.n;b.cy/=b.n;b.cz/=b.n;
- const p=b.p;for(let i=0;i<p.length;i+=3){p[i]-=b.cx;p[i+1]-=b.cy;p[i+2]-=b.cz}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+const list=[...buckets.values()];
+for(const b of list){b.cx/=b.n;b.cy/=b.n;b.cz/=b.n;
+ const p=b.p;for(let i=0;i<p.length;i+=3){p[i]-=b.cx;p[i+1]-=b.cy;p[i+2]-=b.cz}}
+// lower, central chunks stay as the chassis; outer panels and wheels drop off one by one
+list.sort((a,b)=>(Math.abs(a.cx)*1.2+Math.max(0,a.cy)*2+Math.abs(a.cz)*.5)-(Math.abs(b.cx)*1.2+Math.max(0,b.cy)*2+Math.abs(b.cz)*.5));
+const wreck=new T.Group();wreck.position.copy(origin).setY(origin.y-.12);wreck.rotation.set(spread(.06),0,spread(.07));S.add(wreck);s.wreck=wreck;
+const pieces=wreck.userData.pieces=[];
+list.forEach((b,idx)=>{
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
  if(b.nn.length)geo.setAttribute('normal',new T.Float32BufferAttribute(b.nn,3));else geo.computeVertexNormals();
  if(b.u.length)geo.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
  if(b.c.length)geo.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
- const mat=b.mat.clone();mat.transparent=true;mat.opacity=1;mat.side=T.DoubleSide;
- const m=new T.Mesh(geo,mat);m.position.copy(origin).add(V(b.cx,b.cy,b.cz));m.castShadow=true;
- const dir=V(b.cx,b.cy+.35,b.cz);if(dir.lengthSq()<.01)dir.set(spread(1),1,spread(1));dir.normalize();
- const vel=dir.multiplyScalar(3+Math.random()*7).add(V(spread(3),3+Math.random()*7,spread(3))).addScaledVector(V(Math.sin(s.a),0,Math.cos(s.a)),s.v*.35);
- const spin=[spread(10),spread(10),spread(10)],floor=.05;
- addFx(m,2.2+Math.random()*.4,(f,k,dt)=>{vel.y-=28*dt;m.position.addScaledVector(vel,dt);
-  if(m.position.y<floor){m.position.y=floor;vel.y=-vel.y*.35;vel.x*=.65;vel.z*=.65;spin.forEach((x,i)=>spin[i]=x*.6)}
+ const mat=b.mat.clone();mat.color.multiplyScalar(.24);mat.roughness=1;mat.metalness=0;mat.side=T.DoubleSide;
+ const m=new T.Mesh(geo,mat);m.position.set(b.cx,b.cy,b.cz);m.castShadow=true;m.receiveShadow=true;wreck.add(m);
+ if(idx<Math.max(5,Math.round(list.length*.42))){mat.emissive.set(idx%5==0?'#6a1a04':'#160604');return}
+ mat.transparent=true;mat.opacity=1;pieces.push(m);
+ const detach=.4+Math.random()*7,life=11+Math.random()*3;
+ const dir=V(b.cx,b.cy+.4,b.cz);if(dir.lengthSq()<.02)dir.set(spread(1),1,spread(1));dir.normalize();
+ const vel=dir.multiplyScalar(2+Math.random()*5).add(V(spread(2),1+Math.random()*4,spread(2))).addScaledVector(V(Math.sin(s.a),0,Math.cos(s.a)),s.v*.25);
+ const spin=[spread(8),spread(8),spread(8)];let flying=false;
+ addFx(null,life,(f,k,dt)=>{
+  if(f.t<detach)return;
+  if(!flying){flying=true;const p=new T.Vector3(),q=new T.Quaternion();m.getWorldPosition(p);m.getWorldQuaternion(q);wreck.remove(m);S.add(m);m.position.copy(p);m.quaternion.copy(q)}
+  vel.y-=28*dt;m.position.addScaledVector(vel,dt);
+  if(m.position.y<.05){m.position.y=.05;vel.y=-vel.y*.3;vel.x*=.6;vel.z*=.6;spin.forEach((x,i)=>spin[i]=x*.55)}
   m.rotation.x+=spin[0]*dt;m.rotation.y+=spin[1]*dt;m.rotation.z+=spin[2]*dt;
-  m.material.opacity=k<.7?1:(1-k)/.3},true);
+  if(k>.8)mat.opacity=(1-k)/.2;
+  if(k>=1){S.remove(m);geo.dispose();mat.dispose()}
+ });
+});
+// fire licking the burnt frame
+wreck.userData.fire=[];
+for(let i=0;i<4;i++){
+ const spr=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:i%2?'#ff3b00':'#ffb020',transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ const y=.3+Math.random()*.5;spr.position.set(spread(.7),y,spread(.9));spr.scale.set(1.8,2.6,1);wreck.add(spr);
+ wreck.userData.fire.push({m:spr,ph:rand(0,9),w:1.4+Math.random()*.8,h:2.2+Math.random()*1.2,y});
 }
 }
 function explode(p){const c=V(p.x,p.y+.6,p.z);
@@ -620,7 +645,7 @@ function hurt(s,d,by){if(s.dead||s.safe>0||over)return;s.hp-=d;if(s.hp>0)return;
 s.hp=0;s.dead=time;sfx('boom',s.p);s.v*=.3;shatter(s);explode(s.p);if(s.k==0||by&&by.k==0)shake=1.6;
 note=by&&by!=s?`${by.n} → ${s.n}`:`${s.n} destroyed`;noteT=1.5;paint(s,true)}
 // after 3 seconds the car repairs in place and is invulnerable for 2.5 seconds
-function revive(s){sfx('revive',s.p);s.dead=0;s.hp=100;s.safe=2.5;s.v=s.kx=s.kz=s.stun=0;s.weapon='gun';s.extra=0;s.boost=0;s.ammo=Math.max(s.ammo,3);
+function revive(s){clearWreck(s);sfx('revive',s.p);s.dead=0;s.hp=100;s.safe=2.5;s.v=s.kx=s.kz=s.stun=0;s.weapon='gun';s.extra=0;s.boost=0;s.ammo=Math.max(s.ammo,3);
 s.p.copy(at(s.i,0,.9));s.a=s.va=Math.atan2(tan[s.i].x,tan[s.i].z);paint(s,false)}
 const shared={},once=(k,make)=>shared[k]||(shared[k]=make());
 const glowMat=(c,e)=>once(c,()=>{const m=new T.MeshStandardMaterial({color:c,flatShading:true});m.emissive.set(e);return m});
@@ -747,6 +772,7 @@ if(s.dead){s.emit=.07;puff(s.p,Math.random()<.5?'#ff6a00':'#1d1414',1,V(Math.ran
 else{s.emit=s.v>5?.04:.14;
 const sc=s.g.scale.x,glb=s.g.userData.customCar,b=(glb?s.g.userData.exhaustBack:1.9)*sc,d=(glb?.55:.15)*sc,side=glb?(Math.floor(time*25)%2?.45:-.45)*sc:0;
 puff(V(s.p.x-fx*b-fz*side,s.p.y-d,s.p.z-fz*b+fx*side),s.hp<35?'#2a1c1c':'#e4dde8',(glb?.5:1)*(.6+Math.abs(s.v)*.01),V(-fx*2,.8+Math.random(),-fz*2))}}}
+for(const s of ships)if(s.dead&&s.wreck)for(const f of s.wreck.userData.fire){const a=Math.sin(time*11+f.ph),b=Math.sin(time*17+f.ph*3);f.m.scale.set(f.w*(1+a*.2),f.h*(1+b*.25),1);f.m.position.y=f.y+b*.12}
 for(const c of crates){c.item.rotation.y+=dt*1.6;c.item.position.y=.35+Math.sin(time*3+c.p.x)*.15}
 for(const d of smoke){d.life-=dt*1.3;const l=Math.max(0,d.life),age=1-l;d.m.visible=l>0;d.m.material.opacity=l*(.4+.6*l)*Math.min(1,age*8+.3);d.m.material.rotation+=d.spin*dt;d.m.scale.setScalar(d.size*(1+age*3.2));d.m.position.addScaledVector(d.v,dt)}
 const me=ships[0],target=ARENA&&me.dead&&!over?(ships.find(s=>!s.dead)||me):me;
