@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,8 +34,9 @@ button{font:16px "Russo One",sans-serif;min-width:60px;height:54px;border:0;bord
 .row canvas{display:block;width:100%;aspect-ratio:3/2}
 #go{font-size:26px;height:52px;background:linear-gradient(#fff06a,#ff8a00);box-shadow:0 5px 0 #8a1408,0 0 26px #ff6a00;animation:beat 1.2s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.06)}}
 @media(max-width:500px){.row{gap:6px}.row button{width:31%;min-width:0;padding:6px 3px;font-size:13px}#hero{max-height:24vh}#carname{font-size:20px}}
-#menu{gap:16px!important;line-height:1.5;zoom:.9}#menu h1{line-height:1.2}#carname{margin-top:0}.row{gap:14px}.row button{width:120px;line-height:1.5}#hero{max-height:26vh}#hud{line-height:1.7}
-@media(max-width:500px){#menu{gap:14px!important}.row{gap:10px}.row button{width:29%}#hero{max-height:20vh}}
+#menu{gap:12px!important;line-height:1.5}#menu>*:first-child{margin-top:auto}#menu>*:last-child{margin-bottom:auto}#menu h1{line-height:1.2}#carname{margin-top:0}.row{gap:14px}.row button{width:120px;line-height:1.5}#hero{max-height:26vh}#hud{line-height:1.7}
+@media(max-width:500px){#menu{gap:10px!important}.row{gap:10px}.row button{width:29%}#hero{max-height:20vh}}
+@media(max-height:760px){#menu{gap:8px!important}#hero{max-height:20vh}#menu h1{font-size:clamp(30px,6vh,56px)}}
 </style>
 </head>
 <body>
