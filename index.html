@@ -533,28 +533,69 @@ eng.k.f.frequency.value=3500;eng.k.g.gain.setTargetAtTime(on&&sp>.3?Math.min(.13
 // big car explosion: flash, fireball, shockwave, debris, sparks
 let fx=[];
 const fxLight=new T.PointLight('#ff8a20',0,45,0);S.add(fxLight);
-const ringGeo=new T.RingGeometry(.8,1,48).rotateX(-Math.PI/2),bitGeo=new T.BoxGeometry(1,1,1);
-function addFx(o,life,upd){if(o)S.add(o);fx.push({o,life,t:0,upd})}
-function clearFx(){for(const f of fx)if(f.o){S.remove(f.o);f.o.material.dispose()}fx=[];fxLight.intensity=0}
-function fxStep(dt){const cur=fx;fx=[];for(const f of cur){f.t+=dt;const k=Math.min(1,f.t/f.life);f.upd(f,k,dt);if(k<1)fx.push(f);else if(f.o){S.remove(f.o);f.o.material.dispose()}}}
+const ringGeo=new T.RingGeometry(.8,1,48).rotateX(-Math.PI/2);
+function addFx(o,life,upd,ownGeo){if(o)S.add(o);fx.push({o,life,t:0,upd,ownGeo})}
+function dropFx(f){if(!f.o)return;S.remove(f.o);if(f.o.material)f.o.material.dispose();if(f.ownGeo&&f.o.geometry)f.o.geometry.dispose()}
+function clearFx(){for(const f of fx)dropFx(f);fx=[];fxLight.intensity=0}
+function fxStep(dt){const cur=fx;fx=[];for(const f of cur){f.t+=dt;const k=Math.min(1,f.t/f.life);f.upd(f,k,dt);if(k<1)fx.push(f);else dropFx(f)}}
 // shaders are pre-warmed so the first explosion does not stutter; these materials are never disposed
-function warmFx(){const p=V(0,0,0);flare(p,'#fff',1,1,1);wave(p,'#fff',1,1);bit(p,'#fff',.1,0,1,true);R.compile(S,cam);for(const f of fx)S.remove(f.o);fx=[]}
+function warmFx(){const p=V(0,0,0);flare(p,'#fff',1,1,1);wave(p,'#fff',1,1);spark(p,'#fff',V(0,1,0),1);R.compile(S,cam);for(const f of fx)S.remove(f.o);fx=[]}
 const spread=a=>(Math.random()-.5)*2*a;
 function flare(p,color,a,b,life,v){const m=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.position.copy(p);
 addFx(m,life,(f,k,dt)=>{m.scale.setScalar(a+(b-a)*(1-(1-k)**3));m.material.opacity=1-k*k;if(v){m.position.addScaledVector(v,dt);v.multiplyScalar(1-dt*3)}})}
 function wave(p,color,size,life){const m=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.position.set(p.x,p.y-.4,p.z);
 addFx(m,life,(f,k)=>{m.scale.setScalar(1+size*(1-(1-k)**2));m.material.opacity=(1-k)*.9})}
-function bit(p,color,size,speed,life,hot){const m=new T.Mesh(bitGeo,new T.MeshBasicMaterial({color,transparent:true}));m.position.copy(p);m.scale.set(size,size*(hot?1:.4),size*(hot?1:1.6));
-const v=V(spread(speed),5+Math.random()*speed,spread(speed)),floor=p.y-.6,spin=[spread(14),spread(14),spread(14)];let puffT=0;
-addFx(m,life,(f,k,dt)=>{v.y-=30*dt;m.position.addScaledVector(v,dt);if(m.position.y<floor){m.position.y=floor;v.y=-v.y*.4;v.x*=.6;v.z*=.6;spin.forEach((x,i)=>spin[i]=x*.6)}
-m.rotation.x+=spin[0]*dt;m.rotation.y+=spin[1]*dt;m.rotation.z+=spin[2]*dt;m.material.opacity=Math.min(1,(1-k)*3);
-puffT-=dt;if(!hot&&size>.5&&puffT<0&&f.t<.9){puffT=.07;puff(m.position,'#3a2a26',.5,V(0,1,0))}})}
+function spark(p,color,v,life){const m=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.position.copy(p);m.scale.setScalar(.4);
+addFx(m,life,(f,k,dt)=>{v.y-=22*dt;m.position.addScaledVector(v,dt);m.material.opacity=1-k;m.scale.setScalar(.4*(1-k*.5))})}
+// the destroyed car breaks into actual pieces of its own body and wheels
+function shatter(s){
+s.g.updateMatrixWorld(true);
+const origin=s.p.clone(),nm=new T.Matrix3(),buckets=new Map();
+s.g.traverse(o=>{
+ if(!o.isMesh||!o.visible||!o.geometry.attributes.position)return;
+ const g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,col=g.attributes.color;
+ const idx=g.index,tris=idx?idx.count/3:pos.count/3,step=tris>20000?4:tris>3000?2:1;
+ nm.getNormalMatrix(o.matrixWorld);
+ const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),N=new T.Vector3();
+ const put=(i,out)=>out.fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(o.matrixWorld).sub(origin);
+ for(let t=0;t<tris;t+=step){
+  const i=t*3;put(i,A);put(i+1,B);put(i+2,C);
+  const cx=(A.x+B.x+C.x)/3,cy=(A.y+B.y+C.y)/3,cz=(A.z+B.z+C.z)/3;
+  const mc=o.material.color?o.material.color.getHexString():'',me=o.material.emissive?o.material.emissive.getHexString():'';
+  const fine=tris>120,cell=(v,lo,span,n)=>Math.max(0,Math.min(n-1,Math.floor((v-lo)/span*n)));
+  const key=`${cell(cx,-1.4,2.85,fine?3:2)}|${cell(cy,-.6,1.7,fine?2:1)}|${cell(cz,-1.7,3.45,fine?3:2)}|${mc}|${me}`;
+  let b=buckets.get(key);if(!b){b={cx:0,cy:0,cz:0,n:0,p:[],nn:[],u:[],c:[],mat:o.material};buckets.set(key,b)}
+  b.cx+=cx;b.cy+=cy;b.cz+=cz;b.n++;
+  for(let k=0;k<3;k++){const j=i+k,v=k==0?A:k==1?B:C;
+   b.p.push(v.x,v.y,v.z);
+   if(nor){N.fromBufferAttribute(nor,idx?idx.getX(j):j).applyMatrix3(nm).normalize();b.nn.push(N.x,N.y,N.z)}
+   if(uv)b.u.push(uv.getX(idx?idx.getX(j):j),uv.getY(idx?idx.getX(j):j));
+   if(col)b.c.push(col.getX(idx?idx.getX(j):j),col.getY(idx?idx.getX(j):j),col.getZ(idx?idx.getX(j):j))}
+ }
+});
+for(const b of buckets.values()){
+ b.cx/=b.n;b.cy/=b.n;b.cz/=b.n;
+ const p=b.p;for(let i=0;i<p.length;i+=3){p[i]-=b.cx;p[i+1]-=b.cy;p[i+2]-=b.cz}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+ if(b.nn.length)geo.setAttribute('normal',new T.Float32BufferAttribute(b.nn,3));else geo.computeVertexNormals();
+ if(b.u.length)geo.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
+ if(b.c.length)geo.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
+ const mat=b.mat.clone();mat.transparent=true;mat.opacity=1;mat.side=T.DoubleSide;
+ const m=new T.Mesh(geo,mat);m.position.copy(origin).add(V(b.cx,b.cy,b.cz));m.castShadow=true;
+ const dir=V(b.cx,b.cy+.35,b.cz);if(dir.lengthSq()<.01)dir.set(spread(1),1,spread(1));dir.normalize();
+ const vel=dir.multiplyScalar(3+Math.random()*7).add(V(spread(3),3+Math.random()*7,spread(3))).addScaledVector(V(Math.sin(s.a),0,Math.cos(s.a)),s.v*.35);
+ const spin=[spread(10),spread(10),spread(10)],floor=.05;
+ addFx(m,2.2+Math.random()*.4,(f,k,dt)=>{vel.y-=28*dt;m.position.addScaledVector(vel,dt);
+  if(m.position.y<floor){m.position.y=floor;vel.y=-vel.y*.35;vel.x*=.65;vel.z*=.65;spin.forEach((x,i)=>spin[i]=x*.6)}
+  m.rotation.x+=spin[0]*dt;m.rotation.y+=spin[1]*dt;m.rotation.z+=spin[2]*dt;
+  m.material.opacity=k<.7?1:(1-k)/.3},true);
+}
+}
 function explode(p){const c=V(p.x,p.y+.6,p.z);
 flare(c,'#ffffff',3,14,.18);flare(c,'#ffd23c',3,11,.45);
 for(let i=0;i<14;i++)flare(V(c.x+spread(1),c.y+spread(.6),c.z+spread(1)),i%2?'#ff4a00':'#ff9a10',1.2,3.5+Math.random()*2.5,.4+Math.random()*.4,V(spread(9),Math.random()*7,spread(9)));
 wave(c,'#ffc060',11,.45);wave(c,'#ff5010',7,.7);
-for(let i=0;i<14;i++)bit(c,['#2a2630','#8a2014','#565060'][i%3],.35+Math.random()*.45,11,1.8+Math.random());
-for(let i=0;i<30;i++)bit(c,i%2?'#ffe45c':'#ff7a10',.12,18,.5+Math.random()*.7,true);
+for(let i=0;i<32;i++)spark(c,i%2?'#ffe45c':'#ff7a10',V(spread(14),4+Math.random()*12,spread(14)),.45+Math.random()*.55);
 boom(c,24);
 fxLight.position.set(c.x,c.y+3,c.z);addFx(null,.7,(f,k)=>fxLight.intensity=8*(1-k)**2);
 // two delayed pops and flames over the wreck
@@ -563,7 +604,7 @@ let next=.4;addFx(null,2.8,f=>{if(f.t<next)return;next+=.09;const q=V(c.x+spread
 function boom(p,n){for(let j=0;j<n;j++)puff(V(p.x+Math.random()*2-1,p.y+Math.random(),p.z+Math.random()*2-1),['#ff5a00','#ffb020','#2a1a18'][j%3],1.2+Math.random(),V(Math.random()*10-5,Math.random()*6,Math.random()*10-5))}
 const paint=(s,burnt)=>s.g.traverse(o=>{if(o.isMesh){o.material.color.copy(o.userData.orig[0]);o.material.emissive.copy(o.userData.orig[1]);if(burnt){o.material.color.multiplyScalar(.18);o.material.emissive.set('#000000')}}});
 function hurt(s,d,by){if(s.dead||s.safe>0||over)return;s.hp-=d;if(s.hp>0)return;
-s.hp=0;s.dead=time;sfx('boom',s.p);s.v*=.3;explode(s.p);if(s.k==0||by&&by.k==0)shake=1.6;
+s.hp=0;s.dead=time;sfx('boom',s.p);s.v*=.3;shatter(s);explode(s.p);if(s.k==0||by&&by.k==0)shake=1.6;
 note=by&&by!=s?`${by.n} → ${s.n}`:`${s.n} destroyed`;noteT=1.5;paint(s,true)}
 // after 3 seconds the car repairs in place and is invulnerable for 2.5 seconds
 function revive(s){sfx('revive',s.p);s.dead=0;s.hp=100;s.safe=2.5;s.v=s.kx=s.kz=s.stun=0;s.weapon='gun';s.extra=0;s.boost=0;s.ammo=Math.max(s.ammo,3);
@@ -665,7 +706,7 @@ if(raw<1){frames++;spent+=raw}
 if(spent>1.5){fps=Math.round(frames/spent);if(fps<52&&quality>.6){quality*=.8;resize()}frames=spent=0}
 if(keys.KeyR)reset();
 const parts=Math.max(1,Math.ceil(dt*60-.2));for(let i=0;i<parts;i++)step(dt/parts);
-for(const s of ships){s.g.visible=s.safe<=0||s.dead||Math.sin(time*25)>-.4;
+for(const s of ships){s.g.visible=!s.dead&&(s.safe<=0||Math.sin(time*25)>-.4);
 s.g.position.copy(s.p).y-=.27;s.g.rotation.y=s.a;
 s.b.rotation.z+=((s.dead?.35:s.turn*s.v*.006)-s.b.rotation.z)*Math.min(1,dt*8);s.b.position.y=.05;
 for(const w of s.wheels){w.w.rotation.x+=s.v*dt/.62;if(w.front)w.pivot.rotation.y=s.turn*.45}
