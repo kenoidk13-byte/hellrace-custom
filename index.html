@@ -188,11 +188,11 @@ const mesh=(g,c,p=S,x=0,y=0,z=0)=>{const m=new T.Mesh(g,new T.MeshStandardMateri
 
 // Track
 const curve=new T.CatmullRomCurve3(TRACK.map(([x,z])=>V(x,0,z)),true);
-const N=600,W=6.5,pts=[],tan=[],nor=[];
+const N=600,W=8.5,pts=[],tan=[],nor=[];
 for(let i=0;i<N;i++)pts.push(curve.getPointAt(i/N));
 // smooth until every turn radius exceeds half the road width
 const minR=()=>Math.min(...pts.map((p,i)=>{const a=p.clone().sub(pts[(i+N-1)%N]),b=pts[(i+1)%N].clone().sub(p);return b.length()/(a.angleTo(b)||1e-6)}));
-for(let n=0;n<200&&minR()<9.5;n++)for(let k=0;k<10;k++){const old=pts.map(p=>p.clone());pts.forEach((p,i)=>p.lerp(old[(i+1)%N].clone().add(old[(i+N-1)%N]).multiplyScalar(.5),.6))}
+for(let n=0;n<350&&minR()<W*1.6;n++)for(let k=0;k<10;k++){const old=pts.map(p=>p.clone());pts.forEach((p,i)=>p.lerp(old[(i+1)%N].clone().add(old[(i+N-1)%N]).multiplyScalar(.5),.6))}
 for(let i=0;i<N;i++){const t=pts[(i+1)%N].clone().sub(pts[(i+N-1)%N]).normalize();tan.push(t);nor.push(V(-t.z,0,t.x))}
 const nearestPoint=p=>pts.reduce((b,q,i)=>(q.x-p.x)**2+(q.z-p.z)**2<(pts[b].x-p.x)**2+(pts[b].z-p.z)**2?i:b,0);
 const at=(i,off,y=0)=>pts[(i%N+N)%N].clone().addScaledVector(nor[(i%N+N)%N],off).setY(y);
@@ -220,15 +220,15 @@ wrap(0,0,(a,b)=>{k.strokeStyle=`rgba(14,11,18,${.16+(i%3)*.08})`;k.lineWidth=11+
 k.fillStyle='rgba(40,12,14,.8)';k.fillRect(76,0,24,1024);k.fillRect(924,0,24,1024);
 
 const tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=R.capabilities?R.capabilities.getMaxAnisotropy():1;
-const v=[],uv=[],reps=Math.round(curve.getLength()/(2*W));
+const v=[],uv=[],reps=Math.round(curve.getLength()/13),cols=2*W/13;
 for(let i=0;i<N;i++){const a=i/N*reps,b=(i+1)/N*reps;
-for(const[j,side,u,t]of[[i,-W,0,a],[i,W,1,a],[i+1,-W,0,b],[i,W,1,a],[i+1,W,1,b],[i+1,-W,0,b]]){const p=at(j,side);v.push(p.x,0,p.z);uv.push(u,t)}}
+for(const[j,side,u,t]of[[i,-W,0,a],[i,W,cols,a],[i+1,-W,0,b],[i,W,cols,a],[i+1,W,cols,b],[i+1,-W,0,b]]){const p=at(j,side);v.push(p.x,0,p.z);uv.push(u,t)}}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
 const m=mesh(g,'#ffffff');m.material.map=tex;m.castShadow=false}
 for(const s of[-1,1]){
 strip(s*W,s*W,-4,0,'#1c0f10');
 for(let i=0;i<N;i+=8){if(i%24==0){const p=at(i,s*(W+1.3),.4);mesh(new T.CylinderGeometry(.45,.6,1.8,8),'#3a2a2c',S,p.x,p.y,p.z);mesh(new T.ConeGeometry(.3,1.1,6),'#e6dac2',S,p.x,1.85,p.z)}}}
-for(let k=0;k<10;k++){const p=at(3,-W+.65+k*1.3,.06);mesh(new T.BoxGeometry(1.3,.05,1.3),k%2?'#fff':'#111',S,p.x,p.y,p.z)}
+for(let k=0;k<13;k++){const p=at(3,-W+(k+.5)*2*W/13,.06);mesh(new T.BoxGeometry(2*W/13,.05,1.3),k%2?'#fff':'#111',S,p.x,p.y,p.z)}
 // Track details
 const rnd=a=>(Math.random()-.5)*a,dummy=new T.Object3D(),col=new T.Color();
 function inst(geo,n,set){const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.8}),n);
@@ -392,7 +392,7 @@ R.domElement.addEventListener('webglcontextrestored',()=>{const d=document.getEl
 let auto=false,ships,shots=[],time,keys={},over=null,shake=0,note='',noteT=0;
 // the selected car goes to the player (index 0), the rest to AI rivals
 const order=[CAR,...[0,1,2,3,4].filter(i=>i!=CAR)],names=order.map(i=>i==CAR?'You':['Ace','Thunder','Stinger','Fang','Tank'][i]),colors=order.map(i=>CARS[i][1]);
-const models=order.map(i=>makeCar(CARS[i][1],i,S));
+const CAR_SCALE=.78,models=order.map(i=>{const m=makeCar(CARS[i][1],i,S);m.g.scale.setScalar(CAR_SCALE);return m});
 function weld(root){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),sets={},old=[];
 root.traverse(o=>{if(o.isMesh&&!o.userData.noWeld&&!o.material.emissive.getHex())old.push(o)});
 for(const o of old){const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inv.clone().multiply(o.matrixWorld));
@@ -441,9 +441,10 @@ return{g,p,type,item,wait:0}});
 let mines=[];
 function reset(newTrack=true){stopMusic(0);if(newTrack)armMusic();tick=9;clearFx();shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
 crates.forEach(c=>{c.wait=0;c.g.visible=true});
-ships=names.map((n,k)=>{const i=N-8-Math.ceil(k/2)*7,off=[0,-3,3,-3,3][k],a=Math.atan2(tan[i].x,tan[i].z),m=models[k];
+// all five cars start side by side on one line
+ships=names.map((n,k)=>{const i=N-8,off=[0,-3,3,-6,6][k],a=Math.atan2(tan[i].x,tan[i].z),m=models[k];
 m.g.visible=true;m.b.rotation.z=0;m.g.traverse(o=>{if(o.isMesh){o.material.color.copy(o.userData.orig[0]);o.material.emissive.copy(o.userData.orig[1])}});
-return{n,...m,k,p:at(i,off,.9),a,va:a,turn:0,v:0,vy:0,i,kx:0,kz:0,stun:0,ammo:3,cool:0,hp:100,dead:0,bump:0,emit:0,prog:i-N,lap:0,safe:0,weapon:'gun',extra:0,boost:0,line:[0,-3,3,-1.5,1.5][k]}});
+return{n,...m,k,p:at(i,off,.9),a,va:a,turn:0,v:0,vy:0,i,kx:0,kz:0,stun:0,ammo:3,cool:0,hp:100,dead:0,bump:0,emit:0,prog:i-N,lap:0,safe:0,weapon:'gun',extra:0,boost:0,line:[0,-5,5,-2.5,2.5][k]}});
 look.copy(ships[0].p)}
 addEventListener('keydown',e=>{if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();keys[e.code]=true});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>keys={});
@@ -601,13 +602,13 @@ s.p.x+=(Math.sin(s.va)*s.v+s.kx)*dt;s.p.z+=(Math.cos(s.va)*s.v+s.kz)*dt;
 const drag=Math.max(0,1-dt*5);s.kx*=drag;s.kz*=drag;
 let best=s.i,bd=1e9;for(let j=s.i-20;j<=s.i+20;j++){const q=(j+N)%N,d=(pts[q].x-s.p.x)**2+(pts[q].z-s.p.z)**2;if(d<bd){bd=d;best=q}}
 s.prog+=gap(s.i,best);s.i=best;
-const n=nor[best],side=(s.p.x-pts[best].x)*n.x+(s.p.z-pts[best].z)*n.z,lim=W-.9;
+const n=nor[best],side=(s.p.x-pts[best].x)*n.x+(s.p.z-pts[best].z)*n.z,lim=W-CAR_SCALE*1.9;
 if(Math.abs(side)>lim){const push=side-Math.sign(side)*lim;s.p.x-=n.x*push;s.p.z-=n.z*push;s.v*=1-dt*2}
 const lap=Math.floor(s.prog/N);if(lap>s.lap){s.lap=lap;if(s.k==0&&lap>0&&lap<LAPS)sfx('lap');s.ammo=Math.max(s.ammo,3)}
 if(!over&&!s.dead&&s.prog>=N*LAPS){over=s;sfx(s.k==0?'win':'lose');stopMusic()}}
 
-function collide(A,B){const d=B.p.clone().sub(A.p),l=d.length();if(l>=2.4||l==0)return;d.divideScalar(l);
-const push=(2.4-l)/2;A.p.addScaledVector(d,-push);B.p.addScaledVector(d,push);
+function collide(A,B){const dist=2.4*CAR_SCALE,d=B.p.clone().sub(A.p),l=d.length();if(l>=dist||l==0)return;d.divideScalar(l);
+const push=(dist-l)/2;A.p.addScaledVector(d,-push);B.p.addScaledVector(d,push);
 if(A.bump>0||B.bump>0)return;
 const toward=(s,sign)=>Math.max(0,(Math.sin(s.va)*s.v*d.x+Math.cos(s.va)*s.v*d.z)*sign);
 const a=toward(A,1),b=toward(B,-1),hit=a+b;if(hit<7)return;
@@ -626,11 +627,11 @@ const t=ships.find(s=>s!=h.s&&!s.dead&&s.p.distanceTo(h.m.position)<18&&s.p.clon
 if(t){h.d.lerp(t.p.clone().sub(h.m.position).setY(0).normalize(),Math.min(1,dt*4)).normalize();h.m.rotation.y=Math.atan2(h.d.x,h.d.z)}
 puff(h.m.position,'#ff8a3a',.5,V(0,.5,0))}
 h.m.position.addScaledVector(h.d,(h.rk?45:85)*dt);h.life-=dt;
-const hit=ships.find(s=>s!=h.s&&!s.dead&&s.p.distanceTo(h.m.position)<1.8);
+const hit=ships.find(s=>s!=h.s&&!s.dead&&s.p.distanceTo(h.m.position)<1.8*CAR_SCALE);
 if(hit){hit.stun=h.rk?.5:.2;hit.v*=h.rk?.4:.75;sfx(h.rk?'boom':'hit',hit.p);boom(h.m.position,h.rk?16:6);hurt(hit,h.rk?28:10,h.s)}
 if(hit||h.life<0){S.remove(h.m);return false}return true});
 mines=mines.filter(h=>{h.age+=dt;
-const hit=h.age>.5&&ships.find(s=>!s.dead&&Math.hypot(s.p.x-h.m.position.x,s.p.z-h.m.position.z)<1.7);
+const hit=h.age>.5&&ships.find(s=>!s.dead&&Math.hypot(s.p.x-h.m.position.x,s.p.z-h.m.position.z)<1.7*CAR_SCALE);
 if(hit){hit.stun=.5;hit.v*=.4;sfx('boom',hit.p);boom(h.m.position,16);hurt(hit,30,h.s)}
 if(hit||h.age>20){S.remove(h.m);return false}return true});
 for(const c of crates){c.wait-=dt;c.g.visible=c.wait<=0;if(c.wait>0)continue;
@@ -654,7 +655,7 @@ s.emit-=dt;
 if(s.emit<=0){const fx=Math.sin(s.a),fz=Math.cos(s.a);
 if(s.dead){s.emit=.07;puff(s.p,Math.random()<.5?'#ff6a00':'#1d1414',1,V(Math.random()-.5,3,Math.random()-.5))}
 else{s.emit=s.v>5?.04:.14;
-const glb=s.g.userData.customCar,b=glb?s.g.userData.exhaustBack:1.9,d=glb?.55:.15,side=glb?(Math.floor(time*25)%2?.45:-.45):0;
+const sc=s.g.scale.x,glb=s.g.userData.customCar,b=(glb?s.g.userData.exhaustBack:1.9)*sc,d=(glb?.55:.15)*sc,side=glb?(Math.floor(time*25)%2?.45:-.45)*sc:0;
 puff(V(s.p.x-fx*b-fz*side,s.p.y-d,s.p.z-fz*b+fx*side),s.hp<35?'#2a1c1c':'#e4dde8',(glb?.5:1)*(.6+Math.abs(s.v)*.01),V(-fx*2,.8+Math.random(),-fz*2))}}}
 for(const c of crates){c.item.rotation.y+=dt*1.6;c.item.position.y=.35+Math.sin(time*3+c.p.x)*.15}
 for(const d of smoke){d.life-=dt*1.3;const l=Math.max(0,d.life),age=1-l;d.m.visible=l>0;d.m.material.opacity=l*(.4+.6*l)*Math.min(1,age*8+.3);d.m.material.rotation+=d.spin*dt;d.m.scale.setScalar(d.size*(1+age*3.2));d.m.position.addScaledVector(d.v,dt)}
@@ -689,7 +690,7 @@ out.push([0,1].map(x=>.5*(2*b[x]+(d[x]-a[x])*t+(2*a[x]-5*b[x]+4*d[x]-e[x])*t*t+(
 function randomTrack(){for(let tries=0;tries<500;tries++){const c=[...Array(14)].map((_,i)=>{const a=Math.PI/2-(i+(Math.random()-.5)*.4)/14*Math.PI*2,r=30+Math.random()*32;return[Math.cos(a)*r*1.15,Math.sin(a)*r*.9]});
 const p=loopPoints(c,200);
 // distant sections of road must not overlap
-if(p.every((a,i)=>p.every((b,j)=>{const gap=Math.min(Math.abs(i-j),200-Math.abs(i-j));return gap<22||Math.hypot(a[0]-b[0],a[1]-b[1])>19})))return c}
+if(p.every((a,i)=>p.every((b,j)=>{const gap=Math.min(Math.abs(i-j),200-Math.abs(i-j));return gap<22||Math.hypot(a[0]-b[0],a[1]-b[1])>23})))return c}
 return[...Array(14)].map((_,i)=>{const a=Math.PI/2-i/14*Math.PI*2;return[Math.cos(a)*55,Math.sin(a)*42]})}
 {const tracks=[randomTrack(),randomTrack(),randomTrack()],menu=document.getElementById('menu');let car=0,track=0;
 const names=['Sinners Ring','Devils Maw','Lava Circle','Bone Serpent','Devils Loop','Inferno'].sort(()=>Math.random()-.5);
