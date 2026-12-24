@@ -1,32 +1,32 @@
-# Адские гонки на выживание
+# Hellrace: Survival Racing
 
-Аркадная 3D-гонка с музыкой из пяти треков: **«01 Bad to the Bone»**, **«02 Paranoid»**, **«03 Highway Star»**, **«04 Peter Gunn»**, **«05 Born to Be Wild»** — для каждой гонки выбирается случайный (без повтора подряд).
+Arcade 3D racing through hell with music from five tracks: **01 Bad to the Bone**, **02 Paranoid**, **03 Highway Star**, **04 Peter Gunn**, **05 Born to Be Wild** — a random one is chosen for each race (never the same track twice in a row).
 
-## Запуск
+## How to play
 
-Откройте `index.html` в браузере (двойной клик) — всё необходимое лежит в папке проекта, интернет не требуется.
+Open `index.html` in your browser (double-click) — everything is bundled locally, no internet required.
 
-Нажмите **СТАРТ**, выберите машину и трассу. После отсчёта **3 → 2 → 1 → Погнали!** включается музыка и начинается гонка.
+Press **START**, choose a car and a track. After the **3 → 2 → 1 → GO!** countdown, the music starts and the race begins.
 
-## Управление
+## Controls
 
-| Клавиша | Действие |
+| Key | Action |
 | --- | --- |
-| ↑ / W | Газ |
-| ↓ / S | Тормоз / задний ход |
-| ← → / A D | Поворот |
-| Пробел | Выстрел |
-| R | Заново (отсчёт и музыка с начала) |
-| M | Выключить / включить весь звук (включая музыку) |
-| G | Плёночное зерно |
-| F | Счётчик кадров |
-| Esc | В меню |
+| ↑ / W | Gas |
+| ↓ / S | Brake / reverse |
+| ← → / A D | Steer |
+| Space | Fire |
+| R | Restart (countdown and a new random track) |
+| M | Mute / unmute all audio (including music) |
+| G | Film grain |
+| F | FPS counter |
+| Esc | Back to menu |
 
-## Файлы
+## Files
 
-- `index.html` — игра; случайный трек из пяти выбирается перед стартом гонки, включается в момент перехода отсчёта к «Погнали!», плавно затихает на финише, сменяется при перезапуске `R` и подчиняется клавише `M`. Первые три машины заменены на 3D-модели GLB: «Маслкар» (первая модель), «Зелёный болид» и «Синий болид»; «Таран» и «Броневик» остались процедурными. Модели подгружаются по одной уже после появления меню, чтобы старт был быстрым.
-- `assets/0*.mp3` — пять музыкальных дорожек (можно заменить своими MP3, сохранив имена файлов).
-- `assets/car.glb`, `assets/car2.glb`, `assets/car3.glb` — облегчённые модели: аккуратное упрощение геометрии с сохранением нормалей и UV (433/478/496 тыс. → 79/65/65 тыс. треугольников), квантование атрибутов, текстуры 4096 → 768/256; у второй и третьей модели перекрашен только основной (красный) цвет кузова — в зелёный и синий, нейтральные детали не затронуты.
-- `assets/car-model.js`, `assets/car2-model.js`, `assets/car3-model.js` — те же модели в base64 (~2,2–2,8 МБ каждая) для загрузки при открытии файла напрямую (`file://`, без сервера).
-- `assets/GLTFLoader.js`, `assets/three.min.js` — локальные копии Three.js r128 и загрузчика GLTF.
-- `assets/russo-one-*.woff2` — локальный шрифт Russo One.
+- `index.html` — the game. A random track is chosen before each race, starts right on "GO!" after the countdown, fades out at the finish, changes on `R`, and obeys `M`. The first three cars use custom GLB models: Muscle Car (first model), Green Racer and Blue Racer; Rammer and Armored Car are procedural. Models load one by one after the menu appears so startup is instant.
+- `assets/0*.mp3` — the five music tracks (you can replace them with your own MP3s, keeping the file names).
+- `assets/car.glb`, `assets/car2.glb`, `assets/car3.glb` — lightweight car models: QEM geometry simplification preserving normals and UVs (433/478/496k → 79/65/65k triangles), quantized attributes, 32-bit indices, textures 4096 → 768/256. For the second and third models only the main (red) body color was changed to green and blue; neutral parts such as glass, tires and chrome are untouched.
+- `assets/car-model.js`, `assets/car2-model.js`, `assets/car3-model.js` — the same models in base64 (~2.7–3.4 MB each) for loading directly from disk (`file://`, no server).
+- `assets/GLTFLoader.js`, `assets/three.min.js` — local copies of Three.js r128 and its GLTF loader.
+- `assets/russo-one-*.woff2` — local Russo One font.

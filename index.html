@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Адские гонки на выживание</title>
-<meta name="claude:search" content="Аркадная 3D-гонка по аду на 5 кругов против четырёх соперников ИИ: тараны, пушка, ракеты, мины и ящики с припасами.">
+<title>Hellrace: Survival Racing</title>
+<meta name="claude:search" content="Arcade 3D racing through hell for 5 laps against four AI rivals: ramming, cannon, rockets, mines and supply crates.">
 <style>
 @font-face{font-family:"Russo One";font-style:normal;font-weight:400;font-display:swap;src:url("assets/russo-one-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Russo One";font-style:normal;font-weight:400;font-display:swap;src:url("assets/russo-one-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -39,16 +39,16 @@ button{font:16px "Russo One",sans-serif;min-width:60px;height:54px;border:0;bord
 </style>
 </head>
 <body>
-<div id="menu"><h1>Адские гонки</h1><canvas id="hero" width="600" height="400"></canvas><div id="carname"></div><div class="row" id="cars"></div><h2>Выбери трассу</h2><div class="row" id="tracks"></div><button id="go">СТАРТ</button></div>
-<button id="back" hidden>Меню</button>
+<div id="menu"><h1>Hellrace</h1><canvas id="hero" width="600" height="400"></canvas><div id="carname"></div><div class="row" id="cars"></div><h2>Choose a track</h2><div class="row" id="tracks"></div><button id="go">START</button></div>
+<button id="back" hidden>Menu</button>
 <div id="hud"></div><div id="msg"></div>
 <audio id="music" preload="auto"></audio>
-<div id="pad"><button data-k="ArrowLeft" aria-label="Влево">◀</button><button data-k="ArrowRight" aria-label="Вправо">▶</button><button data-k="ArrowUp">Газ</button><button data-k="Space">Залп</button><button data-k="KeyR">Заново</button></div>
+<div id="pad"><button data-k="ArrowLeft" aria-label="Left">◀</button><button data-k="ArrowRight" aria-label="Right">▶</button><button data-k="ArrowUp">Gas</button><button data-k="Space">Fire</button><button data-k="KeyR">Restart</button></div>
 <script src="assets/three.min.js"></script>
 <script src="assets/GLTFLoader.js"></script>
 <script>
 const T=window.THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
-// три пользовательские 3D-модели из GLB (встроены в JS, чтобы работало и с file://)
+// three custom 3D car models from GLB (embedded in JS so file:// works)
 const customSlots=[],customTemplates={};
 function attachCustom(slot){
 const tpl=customTemplates[slot.userData.kind];
@@ -65,7 +65,7 @@ g.scale.setScalar(5);g.position.y=-.9;
 if(root)root.userData.exhaustBack=Math.min(2,Math.max(1.1,-new T.Box3().setFromObject(g).min.z*.7*.95));
 slot.add(g);
 }
-// модели подгружаются по одной после отрисовки меню, чтобы старт был мгновенным
+// models load one by one after the menu renders, so startup is instant
 function loadCustomCar(){
 if(!T.GLTFLoader)return;
 const jobs=[[0,'CAR_GLB','assets/car-model.js'],[1,'CAR_EXTRA_1','assets/car2-model.js'],[2,'CAR_EXTRA_2','assets/car3-model.js']];
@@ -74,7 +74,7 @@ if(i>=jobs.length)return;
 const[kind,varName,src]=jobs[i],el=document.createElement('script');
 el.src=src;el.async=true;
 el.onload=()=>{
-try{const b64=window[varName];if(!b64)throw new Error('нет данных');
+try{const b64=window[varName];if(!b64)throw new Error('no data');
 const s=atob(b64),b=new Uint8Array(s.length);
 for(let j=0;j<s.length;j++)b[j]=s.charCodeAt(j);
 new T.GLTFLoader().parse(b.buffer,'',gltf=>{customTemplates[kind]=gltf.scene;customSlots.forEach(attachCustom)},e=>console.warn('GLB',kind,e));
@@ -88,7 +88,7 @@ setTimeout(()=>next(0),0);
 }
 loadCustomCar();
 function mesh(g,c,p,x=0,y=0,z=0){const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
-// скруглённый блок: ширина, высота, длина
+// rounded block: width, height, length
 function block(w,h,l,color,p,y,z){const r=Math.min(.22,h/3),a=w/2-r,c=l/2-r,s=new T.Shape();
 s.moveTo(-a,-c);s.lineTo(a,-c);s.lineTo(a,c);s.lineTo(-a,c);
 const g=new T.ExtrudeGeometry(s,{depth:h-2*r,bevelThickness:r,bevelSize:r,bevelSegments:3});g.rotateX(-Math.PI/2);g.translate(0,r-h/2,0);
@@ -110,7 +110,7 @@ cone(r*.25,.55,bone,Math.sign(x)*(w/2+.25),0,0,0,-Math.sign(x)*Math.PI/2,h);whee
 const four=(x,zf,zr,rf,rr,w)=>{for(const s of[-1,1]){wheel(s*x,zf,rf,w,true);wheel(s*x,zr,rr,w,false)}};
 const driver=(y,z,c)=>{mesh(new T.SphereGeometry(.3,12,10),c,b,0,y,z);box(.4,.12,.12,black,0,y,z+.27)};
 
-if(kind<3&&!customTemplates[kind]){ // пока GLB не загрузился — запасные машины
+if(kind<3&&!customTemplates[kind]){ // fallback cars until the GLB is loaded
 if(kind==0){four(1.1,1.25,-1.15,.55,.75,.55);block(1.7,.55,3.8,color,b,-.1,0);block(1.4,.55,1.2,color,b,.4,-.7);box(1.3,.3,.1,black,0,.45,-.08);
 box(.3,.05,1.9,bone,0,.2,.9);box(.7,.45,.8,steel,0,.35,.8);cyl(.22,.3,'#c9c4d4',-.2,.7,.8);cyl(.22,.3,'#c9c4d4',.2,.7,.8);
 for(const s of[-1,1]){for(let i=0;i<4;i++)cyl(.09,.6,'#c9c4d4',s*.95,.15,.3+i*.28).rotation.z=-s*1;box(.12,.7,.2,black,s*.7,.5,-1.75);lamp(s*.55,0,1.92)}
@@ -125,13 +125,13 @@ cyl(.05,1.8,black,s*.75,.9,-1.5);skull(s*.75,1.9,-1.5,.75);cone(.13,.9,bone,s*.3
 for(const z of[-1,.4])box(1.3,.14,.14,steel,0,1.3,z);mesh(new T.TorusGeometry(.45,.2,8,14),black,b,0,.55,-1.65);
 box(.8,.5,.6,steel,0,.25,-1.1);for(const x of[-.35,0,.35])lamp(x,1.48,.4);driver(.75,-.3,'#ff8a3a')}}
 if(kind<3){const slot=new T.Group();slot.userData.kind=kind;slot.ownerWheels=wheels.slice();b.add(slot);customSlots.push(slot);attachCustom(slot)}
-if(kind==3){ // таран: клиновидный корпус с отвалом, косами и гребнем
+if(kind==3){ // rammer: wedge hull with plow, scythes and crest
 four(1.15,1,-1.2,.65,.65,.6);block(1.9,.45,3.2,color,b,-.15,-.2);block(1.5,.45,1.9,color,b,.25,-.6);
 box(2.9,.7,.25,steel,0,-.25,1.75).rotation.x=-.45;for(let i=-4;i<=4;i++)cone(.11,.6,bone,i*.32,-.55,2.2,Math.PI/2);
 for(let i=0;i<5;i++)cone(.16,.75-i*.06,bone,0,.8,.2-i*.4,-.4);
 for(const s of[-1,1]){box(.9,.07,.22,'#d9d4e0',s*1.85,-.25,-1.2);cone(.12,.7,'#d9d4e0',s*2.55,-.25,-1.2,0,-s*Math.PI/2);lamp(s*.5,.2,1.3,'#ff3030')}
 skull(0,.35,1.15,1.15);driver(.65,.1,'#d9a0ff')}
-if(kind==4){ // броневик: шесть колёс, башня с пушкой, клыки
+if(kind==4){ // armored car: six wheels, turret cannon and fangs
 for(const s of[-1,1])for(const z of[1.25,0,-1.25])wheel(s*1.15,z,.6,.6,z>1);
 block(1.9,.8,3.7,color,b,.15,0);box(1.95,.18,.4,black,0,.6,1.2);cyl(.75,.5,steel,0,.8,-.5);cyl(.55,.3,color,0,1.2,-.5);
 cyl(.17,2,black,0,.9,.7).rotation.x=Math.PI/2;cyl(.25,.3,steel,0,.9,1.75).rotation.x=Math.PI/2;
@@ -142,23 +142,23 @@ g.scale.setScalar(.7);
 g.traverse(m=>{if(m.isMesh){m.receiveShadow=false;m.material.side=T.FrontSide}});
 return{g,b,wheels}}
 
-// один из 5 треков выбирается случайно для каждой гонки и стартует сразу после отсчёта 3-2-1
+// one of 5 tracks is picked at random for each race and starts right after the 3-2-1 countdown
 const TRACKS=['assets/01 Bad to the Bone.mp3','assets/02 Paranoid.mp3','assets/03 Highway Star.mp3',
 'assets/04 Peter Gunn.mp3','assets/05 Born to Be Wild.mp3'];
 const music=document.getElementById('music'),MUSIC_VOL=.45;
 let muted=false,musicFade=null,curTrack=-1;
 const seek0=()=>{try{music.currentTime=0}catch(e){}},stopFade=()=>{if(musicFade){clearInterval(musicFade);musicFade=null}};
-function pickTrack(){// не повторяем предыдущий трек подряд
+function pickTrack(){// avoid playing the same track twice in a row
 let n=Math.floor(Math.random()*TRACKS.length);
 if(n===curTrack)n=(n+1+Math.floor(Math.random()*(TRACKS.length-1)))%TRACKS.length;
 curTrack=n;music.src=TRACKS[n];music.load();
 }
-function armMusic(){// разблокировка в жесте пользователя (кнопка СТАРТ)
+function armMusic(){// unlock audio inside the user gesture (START button)
 if(!music)return;pickTrack();stopFade();music.volume=0;seek0();const p=music.play();if(p&&p.catch)p.catch(()=>{})}
-function startMusic(){// точный старт на «Погнали!»
+function startMusic(){// exact start on "GO!"
 if(!music)return;stopFade();seek0();music.volume=muted?0:MUSIC_VOL;
 const p=music.play();if(p&&p.catch)p.catch(()=>{})}
-function stopMusic(fade=.7){// финиш или перезапуск гонки
+function stopMusic(fade=.7){// finish or race restart
 if(!music||music.paused)return;stopFade();
 if(!fade||music.volume<=0){music.pause();seek0();return}
 const step=music.volume/(fade*20);
@@ -167,7 +167,7 @@ musicFade=setInterval(()=>{const v=music.volume-step;if(v<=0){music.pause();seek
 function startGame(CAR,TRACK){
 const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),R=new T.WebGLRenderer({antialias:true});
 document.body.prepend(R.domElement);
-// лёгкое плёночное зерно поверх игры (клавиша G выключает); надписи остаются чистыми
+// light film grain over the game (G toggles it off); text stays crisp
 {const cv=document.createElement('canvas');cv.width=cv.height=256;const k=cv.getContext('2d'),d=k.createImageData(256,256);
 for(let i=0;i<d.data.length;i+=4){const n=Math.random()-Math.random(),v=n<0?0:255;d.data.set([v,v,v,Math.abs(n)*18],i)}k.putImageData(d,0,0);
 const g=document.createElement('div');g.id='grain';g.style.backgroundImage=`url(${cv.toDataURL()})`;g.style.backgroundSize=256/devicePixelRatio+'px';R.domElement.after(g);
@@ -180,16 +180,16 @@ const resize=()=>{const d=devicePixelRatio,best=Math.max(d,Math.min(1.5,Math.sqr
 addEventListener('resize',resize);resize();
 S.add(new T.HemisphereLight('#ffb29a','#8a2410',.8));
 const sun=new T.DirectionalLight('#ffc08a',.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=2;sun.shadow.bias=-.0005;sun.shadow.normalBias=.06;
-// тень двигается только целыми текселями, чтобы её края не «кипели»
+// shadow moves in whole texels so its edges do not shimmer
 const sunDir=V(25,45,-10),sr=V(0,1,0).cross(sunDir).normalize(),su=sunDir.clone().cross(sr).normalize(),texel=120/2048;
 Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:180});S.add(sun,sun.target);
 const mesh=(g,c,p=S,x=0,y=0,z=0)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
 
-// Трасса
+// Track
 const curve=new T.CatmullRomCurve3(TRACK.map(([x,z])=>V(x,0,z)),true);
 const N=600,W=6.5,pts=[],tan=[],nor=[];
 for(let i=0;i<N;i++)pts.push(curve.getPointAt(i/N));
-// сглаживаем, пока радиус каждого поворота не станет заметно больше половины ширины дороги
+// smooth until every turn radius exceeds half the road width
 const minR=()=>Math.min(...pts.map((p,i)=>{const a=p.clone().sub(pts[(i+N-1)%N]),b=pts[(i+1)%N].clone().sub(p);return b.length()/(a.angleTo(b)||1e-6)}));
 for(let n=0;n<200&&minR()<9.5;n++)for(let k=0;k<10;k++){const old=pts.map(p=>p.clone());pts.forEach((p,i)=>p.lerp(old[(i+1)%N].clone().add(old[(i+N-1)%N]).multiplyScalar(.5),.6))}
 for(let i=0;i<N;i++){const t=pts[(i+1)%N].clone().sub(pts[(i+N-1)%N]).normalize();tan.push(t);nor.push(V(-t.z,0,t.x))}
@@ -198,24 +198,24 @@ const at=(i,off,y=0)=>pts[(i%N+N)%N].clone().addScaledVector(nor[(i%N+N)%N],off)
 function strip(a,b,ya,yb,color,from=0,to=N){const v=[];
 for(let i=from;i<to;i++){const p=at(i,a,ya),q=at(i,b,yb),r=at(i+1,a,ya),s=at(i+1,b,yb);for(const k of[p,q,r,q,s,r])v.push(k.x,k.y,k.z)}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=mesh(g,color);m.castShadow=false;return m}
-// асфальт: текстура рисуется на canvas и повторяется вдоль трассы
+// asphalt: texture drawn on canvas and repeated along the track
 {const cv=document.createElement('canvas');cv.width=cv.height=1024;const k=cv.getContext('2d'),r=Math.random;
 k.fillStyle='#55525a';k.fillRect(0,0,1024,1024);
-// всё, что выходит за край плитки, дорисовываем с другой стороны: швов не видно
+// wrap anything past the tile edge to the opposite side: no visible seams
 const wrap=(x,y,draw)=>{for(const dx of[-1024,0,1024])for(const dy of[-1024,0,1024])draw(x+dx,y+dy)};
 const blot=(x,y,R0,c)=>wrap(x,y,(a,b)=>{const g=k.createRadialGradient(a,b,0,a,b,R0);g.addColorStop(0,c);g.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));k.fillStyle=g;k.fillRect(a-R0,b-R0,2*R0,2*R0)});
 for(let i=0;i<70;i++)blot(r()*1024,r()*1024,60+r()*120,i%2?'rgba(130,122,126,.2)':'rgba(28,26,36,.22)');
-// щебёнка: у каждого камешка тень и светлая грань
+// gravel: each pebble has a shadow and a lit facet
 const stone=(x,y,d,c)=>{k.fillStyle=c;k.beginPath();const a0=r()*6;for(let j=0;j<5;j++){const a=a0+j*1.256,q=d*(.7+r()*.5);k.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}k.fill()};
 for(let i=0;i<7000;i++){const x=r()*1024,y=r()*1024,d=3+r()*4;stone(x+1.5,y+2,d,'rgba(20,18,26,.5)');stone(x,y,d,['#67636b','#726d72','#5f5c66','#7d7777','#6b6469'][i%5]);stone(x-1,y-1.5,d*.4,'rgba(215,205,200,.2)')}
-// залитые битумом трещины
+// cracks filled with tar
 k.lineCap=k.lineJoin='round';for(let i=0;i<5;i++){const p=[[120+r()*780,r()*1024]];for(let j=0;j<9;j++){const[x,y]=p[j];p.push([x+r()*56-28,y+14+r()*26])}
 wrap(0,0,(a,b)=>{k.strokeStyle='rgba(22,20,28,.75)';k.lineWidth=4+i%3;k.beginPath();p.forEach(([x,y])=>k.lineTo(x+a,y+b));k.stroke()})}
-// накатанная колея и следы резины, плавно переходящие из плитки в плитку
+// tire ruts and skid marks blending seamlessly from tile to tile
 for(const[x,w,a]of[[320,170,.3],[704,170,.3]]){const g=k.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,'rgba(18,14,22,0)');g.addColorStop(.5,`rgba(18,14,22,${a})`);g.addColorStop(1,'rgba(18,14,22,0)');k.fillStyle=g;k.fillRect(x-w/2,0,w,1024)}
 for(let i=0;i<8;i++){const x=[285,365,665,745][i%4]+r()*40-20,amp=8+r()*26,ph=r()*6,y0=r()*1024,len=350+r()*600;
 wrap(0,0,(a,b)=>{k.strokeStyle=`rgba(14,11,18,${.16+(i%3)*.08})`;k.lineWidth=11+i%3*3;k.beginPath();for(let t=0;t<=len;t+=16)k.lineTo(a+x+amp*Math.sin((y0+t)/1024*Math.PI*2+ph),b+y0+t);k.stroke()})}
-// разметка: края
+// road markings: edges
 k.fillStyle='rgba(40,12,14,.8)';k.fillRect(76,0,24,1024);k.fillRect(924,0,24,1024);
 
 const tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=R.capabilities?R.capabilities.getMaxAnisotropy():1;
@@ -228,16 +228,16 @@ for(const s of[-1,1]){
 strip(s*W,s*W,-4,0,'#1c0f10');
 for(let i=0;i<N;i+=8){if(i%24==0){const p=at(i,s*(W+1.3),.4);mesh(new T.CylinderGeometry(.45,.6,1.8,8),'#3a2a2c',S,p.x,p.y,p.z);mesh(new T.ConeGeometry(.3,1.1,6),'#e6dac2',S,p.x,1.85,p.z)}}}
 for(let k=0;k<10;k++){const p=at(3,-W+.65+k*1.3,.06);mesh(new T.BoxGeometry(1.3,.05,1.3),k%2?'#fff':'#111',S,p.x,p.y,p.z)}
-// Детали трассы
+// Track details
 const rnd=a=>(Math.random()-.5)*a,dummy=new T.Object3D(),col=new T.Color();
 function inst(geo,n,set){const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.8}),n);
 for(let i=0;i<n;i++){dummy.position.set(0,0,0);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);const c=set(i,dummy);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,col.set(c))}
 m.castShadow=m.receiveShadow=true;S.add(m);return m}
-// бортик из костей: крупные кости встык, снаружи ряд помельче и черепа
+// bone curb: large bones end to end, with smaller ones and skulls outside
 {const bg=new T.CylinderGeometry(.15,.15,1.5,7).rotateX(Math.PI/2),knob=new T.SphereGeometry(.21,7,5),head=new T.SphereGeometry(.46,10,8),jaw=new T.BoxGeometry(.46,.24,.36),eye=new T.SphereGeometry(.13,6,5);
 const bone=(c,k)=>{const g=new T.Group();mesh(bg,c,g);for(const x of[-.14,.14])for(const z of[-.75,.75])mesh(knob,c,g,x,0,z);g.scale.setScalar(k);S.add(g);return g};
 const skullHead=(p,a)=>{const g=new T.Group();g.position.copy(p);g.rotation.set(-.75,a,0,'YXZ');S.add(g);mesh(head,'#efe2c6',g,0,.15,0);mesh(jaw,'#efe2c6',g,0,-.2,.22);for(const x of[-.17,.17])mesh(eye,'#1a0808',g,x,.2,.4)};
-// расставляет предметы через равные промежутки вдоль кромки
+// places items at even intervals along the edge
 const along=(off,step,put)=>{let left=0,n=0;for(let i=0;i<N;i++){const a=at(i,off),d=at(i+1,off).sub(a),len=d.length();
 while(left<len){put(a.clone().addScaledVector(d,left/len),Math.atan2(d.x,d.z),n++);left+=step}left-=len}};
 for(const s of[-1,1]){strip(s*(W-.6),s*(W+.65),.02,.02,'#1e0c0e');
@@ -252,10 +252,10 @@ for(let r=0;r<3;r++){mesh(new T.BoxGeometry(9,1+r*1.1,1.4),'#3b2a2e',g,0,(1+r*1.
 for(let k=0;k<7;k++)fans.push({p:V((k-3)*1.25+rnd(.2),.5+r*1.1,-r*1.4).applyAxisAngle(V(0,1,0),g.rotation.y).add(p),a:g.rotation.y})}
 mesh(new T.BoxGeometry(9.4,.9,.25),stands.length%2?'#c4121c':'#ff6a00',g,0,3.1,-3.6);
 for(const x of[-4.6,-2.3,0,2.3,4.6])mesh(new T.ConeGeometry(.28,1.3,6),'#e6dac2',g,x,4.2,-3.6);break}}
-// болельщики: ноги, торс, голова, волосы, глаза и машущие руки
+// spectators: legs, torso, head, hair, eyes and waving arms
 const pick=(list,i)=>list[(i*7+(i>>2))%list.length];
 const skin=['#d8342a','#a81f2c','#e8602a','#8a3a8f'],shirt=['#2a1a1e','#5c0f14','#3a2430','#7a2a10','#1d1822','#4a1040','#6b1a1a'];
-const parts=[ // геометрия, [x,y] , цвет, рука
+const parts=[ // geometry, [x,y], color, arm
 [new T.BoxGeometry(.18,.5,.22),-.13,.25,i=>pick(['#1d1418','#3b1a1a','#2a1c28'],i)],
 [new T.BoxGeometry(.18,.5,.22),.13,.25,i=>pick(['#1d1418','#3b1a1a','#2a1c28'],i)],
 [new T.CylinderGeometry(.27,.2,.62,10),0,.8,i=>pick(shirt,i)],
@@ -274,10 +274,10 @@ parts.forEach(([,x,y,,arm,z],j)=>{off.set(x*K,y*K+jump,(z||0)*K).applyAxisAngle(
 dummy.position.copy(fan.p).add(off);dummy.scale.setScalar(K);
 dummy.rotation.set(0,fan.a,arm?-arm*(i%3?.45+Math.sin(t*8+i)*.35:2.6):0,'YXZ');
 dummy.updateMatrix();crowd[j].setMatrixAt(i,dummy.matrix)})});for(const m of crowd)m.instanceMatrix.needsUpdate=true;cheered=true};
-// ===== Ад =====
+// ===== Hell =====
 const rand=(a,b)=>a+Math.random()*(b-a),PI2=Math.PI*2;
 const canvasTex=(n,draw)=>{const cv=document.createElement('canvas');cv.width=cv.height=n;draw(cv.getContext('2d'),n);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
-// пламя: светящиеся спрайты, дрожат каждый кадр
+// flames: glowing sprites flickering every frame
 const glowTex=canvasTex(64,k=>{const g=k.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=g;k.fillRect(0,0,64,64)});
 const flames=[];
 function flame(x,y,z,k=1){for(const[c,w,h,dy]of[['#ff3b00',2.2,3,0],['#ffb020',1.1,1.9,-.3]]){
@@ -285,16 +285,16 @@ const m=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:c,transparent:true,
 const skullAt=(x,y,z,k,a=rand(0,PI2))=>{const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(k);g.rotation.y=a;S.add(g);
 mesh(new T.SphereGeometry(.6,10,8),'#dccfb4',g,0,.25,0);mesh(new T.BoxGeometry(.6,.35,.5),'#dccfb4',g,0,-.25,.2);
 for(const e of[-1,1])mesh(new T.SphereGeometry(.17,8,6),'#160808',g,e*.22,.25,.53);return g};
-// жаровни вдоль трассы и тотемы из черепов
+// braziers along the track and skull totems
 for(let i=40;i<N;i+=50){const p=at(i,W+2);if(free(p.x,p.z,W+1.5)){mesh(new T.CylinderGeometry(.2,.4,4,6),'#1c1214',S,p.x,1.5,p.z);
 mesh(new T.CylinderGeometry(.85,.4,.7,8),'#4a2a22',S,p.x,3.8,p.z);flame(p.x,5,p.z,1)}
 const q=at(i+25,-W-1.6);if(free(q.x,q.z,W+1))for(let k=0;k<3;k++)skullAt(q.x,.1+k*.8,q.z,1-k*.15)}
-// стартовая арка: обсидиановые столбы, рогатый череп и огонь
+// start arch: obsidian pillars, horned skull and fire
 for(const x of[-W-1,W+1]){const p=at(3,x);mesh(new T.BoxGeometry(1.3,9,1.3),'#1f1215',S,p.x,4,p.z);mesh(new T.CylinderGeometry(.9,.5,.8,8),'#4a2a22',S,p.x,9,p.z);flame(p.x,10.3,p.z,1.2)}
 for(let k=0;k<28;k++){const p=at(3,-W-1+(k%14+.5)*(2*W+2)/14);mesh(new T.BoxGeometry(1.1,.8,.3),(k+(k>13))%2?'#14080a':'#c4121c',S,p.x,k>13?8.8:8,p.z).rotation.y=Math.atan2(tan[3].x,tan[3].z)}
 {const p=at(3,0),g=skullAt(p.x,10.4,p.z,2.2,Math.atan2(-tan[3].x,-tan[3].z)+Math.PI);for(const e of[-1,1])mesh(new T.ConeGeometry(.22,1.6,7),'#e6dac2',g,e*.85,.75,0).rotation.z=-e*.9}
 
-// лава: бесшовная текстура из раскалённых пятен, медленно течёт
+// lava: seamless texture of glowing patches, slowly flowing
 const lavaTex=canvasTex(1024,(k,n)=>{k.fillStyle='#f04800';k.fillRect(0,0,n,n);
 const wrap=draw=>{for(const dx of[-n,0,n])for(const dy of[-n,0,n])draw(dx,dy)};
 for(let i=0;i<90;i++){const x=rand(0,n),y=rand(0,n),r=rand(50,130),c=i%2?'255,205,50':'180,20,0';
@@ -314,14 +314,14 @@ const g=new T.ShapeGeometry(sh),uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv
 const m=new T.Mesh(g,lavaMat);m.rotation.x=-Math.PI/2;m.position.set(x,-.42,z);S.add(m);
 edge.forEach(([a,b])=>{const s=mesh(new T.DodecahedronGeometry(rand(.6,1.4)),'#241316',S,x+a,-.35,z-b);s.rotation.set(rand(0,3),rand(0,3),0)})}
 const open=(x,z,r)=>free(x,z,W+r)&&stands.every(p=>Math.hypot(p.x-x,p.z-z)>7+r*.5)&&pools.every(q=>Math.hypot(q.x-x,q.z-z)>q.r+1);
-// скалы-клыки, обугленные деревья и огромные рёбра. Высокое стоит дальше от дороги, чтобы не заслонять машины
+// fang rocks, charred trees and giant ribs. Tall props sit farther from the road so they do not block the cars
 for(let i=0;i<260;i++){const x=rand(-90,90),z=rand(-80,80),k=rand(.7,1.5);if(!open(x,z,6))continue;
 const g=new T.Group();g.position.set(x,-.5,z);g.scale.setScalar(k);g.rotation.y=rand(0,PI2);S.add(g);
 if(i%5<3){[[0,0,1.8,8],[1.7,.6,1,4.5],[-1.3,-.9,1.1,5.5]].forEach(([a,b,r,h],j)=>{const c=mesh(new T.ConeGeometry(r,h,5),['#241418','#35191a','#1b0f13'][j],g,a,h/2,b);c.rotation.set(b*.12,j,-a*.12)})}
 else if(i%5==3){mesh(new T.CylinderGeometry(.2,.55,5,6),'#140b0c',g,0,2.5,0);
 [[.9,4,-.9],[-.8,3.3,.95],[.4,5.4,-.35]].forEach(([a,b,r])=>mesh(new T.CylinderGeometry(.05,.18,2.6,5),'#140b0c',g,a,b,0).rotation.z=r)}
 else for(let j=0;j<4;j++)for(const e of[-1,1]){const rib=mesh(new T.TorusGeometry(2.2-j*.25,.2,6,12,Math.PI*.55),'#d8cbb0',g,e*.3,0,j*1.1);rib.rotation.y=e>0?0:Math.PI}}
-// вулканы с жерлом, полным лавы
+// volcanoes with craters full of lava
 const vents=[];
 for(let n=0;n<900&&vents.length<5;n++){const x=rand(-85,85),z=rand(-75,75),r=rand(7,10),h=r*.9;
 if(!open(x,z,r+4)||vents.some(v=>Math.hypot(v.x-x,v.z-z)<30))continue;vents.push({x,z,y:h-.5});
@@ -329,7 +329,7 @@ mesh(new T.CylinderGeometry(r*.25,r,h,11,1,true),'#2b1517',S,x,h/2-.5,z);
 const top=new T.Mesh(new T.CircleGeometry(r*.25,11),lavaMat);top.rotation.x=-Math.PI/2;top.position.set(x,h-.8,z);S.add(top);flame(x,h,z,r*.28);
 for(let j=0;j<4;j++){const a=j*1.7+rand(0,1),L=Math.hypot(r*.75,h),c=new T.Mesh(new T.CylinderGeometry(.12,.45,L,5),lavaMat),d=V(Math.cos(a),0,Math.sin(a));
 c.position.set(x+d.x*r*.625,h/2-.5,z+d.z*r*.625);c.quaternion.setFromUnitVectors(V(0,1,0),V(-d.x*r*.75,h,-d.z*r*.75).normalize());S.add(c)}}
-// земля: чёрный базальт с раскалёнными трещинами (ячейки Вороного, плитка без швов)
+// ground: black basalt with glowing cracks (Voronoi cells, seamless tile)
 const crust=document.createElement('canvas'),glowC=document.createElement('canvas');crust.width=crust.height=glowC.width=glowC.height=1024;
 {const a=crust.getContext('2d'),b=glowC.getContext('2d'),A=a.createImageData(1024,1024),B=b.createImageData(1024,1024);
 const seeds=[];for(let y=0;y<6;y++)for(let x=0;x<6;x++)seeds.push([(x+rand(.1,.9))*512/6,(y+rand(.1,.9))*512/6,rand(-7,7)]);
@@ -342,12 +342,12 @@ a.putImageData(A,0,0);b.putImageData(B,0,0)}
 const tile=c=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(13,13);t.anisotropy=R.capabilities.getMaxAnisotropy();return t};
 const ground=mesh(new T.PlaneGeometry(400,400),'#ffffff',S,0,-.5,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false;
 Object.assign(ground.material,{map:tile(crust),emissiveMap:tile(glowC),roughness:1});ground.material.color.set('#a89c9c');ground.material.emissive.set('#ffffff');
-// мелкие камни и кости
+// small stones and bones
 const litter=(geo,n,colors,set)=>inst(geo,n,(i,o)=>{let x,z;do{x=rand(-90,90);z=rand(-80,80)}while(!open(x,z,1.5));o.position.set(x,-.4,z);set(o);return colors[i%colors.length]});
 litter(new T.DodecahedronGeometry(.45),700,['#2a171a','#3a1d1c','#1a0e11'],o=>{o.rotation.set(rand(0,3),rand(0,3),0);o.scale.setScalar(rand(.4,1.4))});
 litter(new T.CylinderGeometry(.09,.09,1.2,5),220,['#cdbfa2','#b5a488'],o=>{o.rotation.set(0,rand(0,PI2),Math.PI/2)});
 for(let i=0;i<90;i++){const x=rand(-80,80),z=rand(-70,70);if(open(x,z,2)){skullAt(x,-.25,z,rand(.6,1.1));if(i%4==0)flame(x+1.4,.3,z,.6)}}
-// искры, поднимающиеся вокруг игрока
+// sparks rising around the player
 const EM=350,emb=new Float32Array(EM*3);for(let i=0;i<EM;i++)emb.set([rand(-40,40),rand(0,16),rand(-40,40)],i*3);
 const embGeo=new T.BufferGeometry();embGeo.setAttribute('position',new T.BufferAttribute(emb,3));
 const embers=new T.Points(embGeo,new T.PointsMaterial({color:'#b86a20',size:4,map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));embers.frustumCulled=false;S.add(embers);
@@ -361,7 +361,7 @@ if(emb[j+1]>16)emb[j+1]=0;
 for(const[a,m]of[[0,c.x],[2,c.z]])emb[j+a]=m+((emb[j+a]-m+40)%80+80)%80-40}
 embGeo.attributes.position.needsUpdate=true;
 if(Math.random()<dt*12&&vents.length){const v=vents[Math.random()*vents.length|0];puff(V(v.x,v.y+1,v.z),'#4a2c2c',2.2,V(rand(-.5,.5),rand(2,4),rand(-.5,.5)))}}
-// дым: мягкие клубы из нескольких пятен, растут, крутятся и тают
+// smoke: soft puffs made of several blobs, growing, spinning and fading
 const smokeTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const k=cv.getContext('2d');
 for(let i=0;i<18;i++){const x=64+(Math.random()-.5)*56,y=64+(Math.random()-.5)*56,r=14+Math.random()*20,g=k.createRadialGradient(x,y,0,x,y,r);
 g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.6,'rgba(235,235,240,.25)');g.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=g;k.fillRect(0,0,128,128)}
@@ -370,12 +370,12 @@ const smoke=[];for(let i=0;i<270;i++){const m=new T.Sprite(new T.SpriteMaterial(
 let si=0;function puff(p,c,size,v){const d=smoke[si++%smoke.length];d.life=1;d.size=size;d.spin=(Math.random()-.5)*2;
 d.v.copy(v);d.m.position.copy(p);d.m.material.color.set(c);d.m.material.rotation=Math.random()*6}
 
-// Ускорители и трамплины
+// Boost pads and ramps
 const pads=[].map(([i,off,type])=>{
 const p=at(i,off,.08),m=mesh(new T.BoxGeometry(3.6,.15,3.6),type=='b'?'#3df0ff':'#ff8a1f',S,p.x,p.y,p.z);m.rotation.y=Math.atan2(tan[i].x,tan[i].z);return{p,type}});
 
-// ===== Бой на выживание =====
-// неподвижные декорации склеиваются в несколько крупных кусков: в сотни раз меньше нагрузки на видеокарту
+// ===== Combat =====
+// static scenery is welded into a few large chunks: hundreds of times less GPU work
 {S.updateMatrixWorld(true);const cells={},old=[];
 S.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const m=o.material;if(!m.isMeshStandardMaterial||m.map||m.vertexColors||m.emissive.getHex())return;old.push(o)});
 for(const o of old){const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);
@@ -383,14 +383,14 @@ const e=o.matrixWorld.elements,key=Math.floor(e[12]/45)+','+Math.floor(e[14]/45)
 for(let i=0;i<a.length;i+=3){c.p.push(a[i],a[i+1],a[i+2]);c.c.push(col.r,col.g,col.b)}o.parent.remove(o);g.dispose()}
 for(const c of Object.values(cells)){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(c.p,3));g.setAttribute('color',new T.Float32BufferAttribute(c.c,3));g.computeVertexNormals();
 const m=mesh(g,'#ffffff');m.material.vertexColors=true}}
-// если что-то сломается, причина появится на экране вместо темноты
+// if anything breaks, show the reason on screen instead of a black void
 const fail=t=>{let d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;padding:10px;background:#000c;color:#fff;font:14px sans-serif;z-index:9';document.body.append(d)}d.textContent=t};
-addEventListener('error',e=>fail('Ошибка: '+e.message+' (строка '+e.lineno+')'));
-R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();quality=.5;resize();fail('Видеокарта отключила 3D. Закройте другие вкладки и обновите страницу.')});
+addEventListener('error',e=>fail('Error: '+e.message+' (line '+e.lineno+')'));
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();quality=.5;resize();fail('3D rendering was lost. Close other tabs and reload the page.')});
 R.domElement.addEventListener('webglcontextrestored',()=>{const d=document.getElementById('err');if(d)d.remove()});
 let auto=false,ships,shots=[],time,keys={},over=null,shake=0,note='',noteT=0;
-// выбранная машина достаётся игроку (номер 0), остальные — соперникам
-const order=[CAR,...[0,1,2,3,4].filter(i=>i!=CAR)],names=order.map(i=>i==CAR?'Вы':['Ас','Гром','Заноза','Клык','Танк'][i]),colors=order.map(i=>CARS[i][1]);
+// the selected car goes to the player (index 0), the rest to AI rivals
+const order=[CAR,...[0,1,2,3,4].filter(i=>i!=CAR)],names=order.map(i=>i==CAR?'You':['Ace','Thunder','Stinger','Fang','Tank'][i]),colors=order.map(i=>CARS[i][1]);
 const models=order.map(i=>makeCar(CARS[i][1],i,S));
 function weld(root){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),sets={},old=[];
 root.traverse(o=>{if(o.isMesh&&!o.userData.noWeld&&!o.material.emissive.getHex())old.push(o)});
@@ -403,38 +403,38 @@ const m=mesh(g,'#ffffff',root);Object.assign(m.material,{vertexColors:true,flatS
 for(const m of models){for(const w of m.wheels)weld(w.w);weld(m.b)}
 for(const m of models)m.g.traverse(o=>{if(o.isMesh)o.userData.orig=[o.material.color.clone(),o.material.emissive.clone()]});
 const hud=document.getElementById('hud'),msg=document.getElementById('msg'),clock=new T.Clock(),look=V(0,0,0),LAPS=5;
-// полоски прочности; у машин за краем экрана прижимаются к краю и показывают, где враг
+// health bars; for off-screen cars they clamp to the edge to show where the enemy is
 const bars=names.map((n,k)=>{const d=document.createElement('div');d.className='bar';d.innerHTML=`<span>${n}</span><i><b></b></i>`;if(!k)d.classList.add('me');document.body.append(d);return d});
-// ящики на трассе: зелёный чинит, жёлтый даёт патроны, красный ракеты, фиолетовый мины
-const KIND={hp:'#35ff6a',ammo:'#ffd21c',rocket:'#ff3b2a',mine:'#b44dff',boost:'#22d3ff'},WEAPON={gun:'Пушка',rocket:'Ракеты',mine:'Мины',boost:'Ускорение'};
+// crates on the track: green repairs, yellow gives ammo, red rockets, purple mines
+const KIND={hp:'#35ff6a',ammo:'#ffd21c',rocket:'#ff3b2a',mine:'#b44dff',boost:'#22d3ff'},WEAPON={gun:'Cannon',rocket:'Rockets',mine:'Mines',boost:'Boost'};
 const crates=[...Array(12)].map((_,j)=>{const type=['hp','ammo','rocket','boost','ammo','mine','hp','boost','rocket','hp','ammo','mine'][j],p=at(30+j*49,[-3,0,3][j%3],.7),g=new T.Group();g.position.copy(p);S.add(g);
 const c=KIND[type],base=new T.Group(),item=new T.Group();g.add(base,item);item.position.y=.35;item.scale.setScalar(1.15);
 const box=(w,h,l,col,x=0,y=0,z=0,par=item)=>mesh(new T.BoxGeometry(w,h,l),col,par,x,y,z);
 const cyl=(a,b,h,col,x=0,y=0,z=0,n=12)=>mesh(new T.CylinderGeometry(a,b,h,n),col,item,x,y,z);
-// светящееся кольцо под предметом: цвет подсказывает тип издалека
+// glowing ring under each pickup: color reveals the type from afar
 const ring=new T.Mesh(new T.RingGeometry(1.15,1.5,28),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.64;base.add(ring);
-if(type=='hp'){ // аптечка: белый чемоданчик с ручкой и зелёным крестом
+if(type=='hp'){ // repair kit: white case with handle and green cross
 box(1.7,1.15,.8,'#f4f1ea');box(.14,.3,.14,'#8d879a',-.35,.7);box(.14,.3,.14,'#8d879a',.35,.7);box(.84,.14,.14,'#8d879a',0,.85);
 for(const z of[-.42,.42]){box(.8,.27,.06,'#14a84a',0,0,z);box(.27,.8,.06,'#14a84a',0,0,z)}
 box(.8,.06,.27,'#14a84a',0,.59);box(.27,.06,.6,'#14a84a',0,.59)}
-else if(type=='ammo'){ // патроны: армейский ящик и крупные латунные патроны
+else if(type=='ammo'){ // ammo: army crate and large brass shells
 box(1.6,.7,.9,'#5d6b32',0,-.25);box(1.65,.14,.95,'#ffd21c',0,-.2);
 for(const x of[-.5,0,.5]){cyl(.2,.2,.75,'#e0a52a',x,.4);cyl(.02,.2,.4,'#c96a3a',x,.97);cyl(.23,.23,.1,'#9c6c14',x,.08)}}
-else if(type=='rocket'){ // ракета: корпус, нос и стабилизаторы, чуть наклонена
+else if(type=='rocket'){ // rocket: body, nose and fins, slightly tilted
 cyl(.32,.32,1.3,'#e8e4dc',0,.15);cyl(.01,.32,.6,'#e0201a',0,1.1);cyl(.34,.34,.22,'#e0201a',0,.3);cyl(.2,.28,.25,'#2a2630',0,-.62);
 for(let k=0;k<4;k++){const f=new T.Group();f.rotation.y=k*Math.PI/2;item.add(f);box(.42,.55,.09,'#e0201a',.48,-.3,0,f)}
 item.rotation.z=-.45}
-else if(type=='boost'){ // ускорение: два голубых баллона нитро
+else if(type=='boost'){ // boost: two blue nitro cylinders
 for(const x of[-.36,.36]){cyl(.3,.3,1.25,c,x,0);cyl(.12,.3,.25,'#e8e4dc',x,.75);cyl(.1,.1,.22,'#9a96a8',x,.97)}box(1.35,.2,.66,'#2a2630',0,-.15)}
-else{ // мина: плоский диск с шипами и красной лампой
+else{ // mine: flat disc with spikes and a red light
 cyl(.75,.9,.45,'#3a3346',0,0,0,16);cyl(.55,.6,.15,c,0,.3);
 const l=mesh(new T.SphereGeometry(.25,10,8),'#ff2020',item,0,.5,0);l.material.emissive.set('#ff0000');
 for(let k=0;k<8;k++){const a=k*Math.PI/4,n=mesh(new T.ConeGeometry(.14,.5,6),'#e6e0f0',item,Math.cos(a)*.95,0,Math.sin(a)*.95);n.quaternion.setFromUnitVectors(V(0,1,0),V(Math.cos(a),0,Math.sin(a)))}}
 item.traverse(o=>{if(o.isMesh&&!o.material.emissive.getHex())o.material.emissive.copy(o.material.color).multiplyScalar(.3)});
-// подпись над предметом
+// label above the pickup
 const cv=document.createElement('canvas');cv.width=256;cv.height=64;const k=cv.getContext('2d');
 k.fillStyle='rgba(18,6,10,.85)';k.fillRect(8,6,240,52);k.strokeStyle=c;k.lineWidth=5;k.strokeRect(8,6,240,52);
-k.fillStyle='#fff';k.font='bold 32px "Russo One",sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText({hp:'АПТЕЧКА',ammo:'ПАТРОНЫ',rocket:'РАКЕТЫ',mine:'МИНЫ',boost:'НИТРО'}[type],128,34);
+k.fillStyle='#fff';k.font='bold 32px "Russo One",sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText({hp:'REPAIR',ammo:'AMMO',rocket:'ROCKETS',mine:'MINES',boost:'NITRO'}[type],128,34);
 const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));tag.scale.set(3.2,.8,1);tag.position.y=2.4;g.add(tag);
 return{g,p,type,item,wait:0}});
 let mines=[];
@@ -448,11 +448,11 @@ addEventListener('keydown',e=>{if(e.code=='Space'||e.code.startsWith('Arrow'))e.
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>keys={});
 document.querySelectorAll('button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=false});
 
-// звуковые эффекты (без музыки и голоса): сэмплы рассчитываются при первом нажатии; M выключает
+// sound effects (no music or voice): samples are generated on first input; M mutes
 let ac,out,wet,eng,bank,tick=9;const last={},VOL=.22,TAU=Math.PI*2;
 const white=()=>Math.random()*2-1,dec=(t,k)=>Math.exp(-t*k);
 function low(sr){let y=0;return(x,f)=>y+=(x-y)*(1-Math.exp(-TAU*f/sr))}
-// свип синуса с правильной фазой, чтобы не было щелчков
+// sine sweep with proper phase to avoid clicks
 function sweep(sr){let p=0;return f=>Math.sin(p+=TAU*f/sr)}
 function bake(dur,make,peak=.9){const sr=ac.sampleRate,n=dur*sr|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),f=make(sr);let m=1e-6;
 for(let i=0;i<n;i++){d[i]=f(i/sr);m=Math.max(m,Math.abs(d[i]))}
@@ -471,13 +471,13 @@ beep:sr=>t=>(Math.sin(TAU*660*t)+.4*Math.sin(TAU*1320*t)+.2*Math.sin(TAU*330*t))
 click:sr=>{const a=low(sr);return t=>{const x=white();return(x-a(x,2500))*(dec(t,150)+(t>.05?dec(t-.05,150):0))}},
 crowd:sr=>{const a=low(sr),b=low(sr),c=low(sr);return t=>(a(white(),1800)-b(a(0,1800),500))*Math.min(1,t*3)*dec(t,.9)*(.7+c(white(),9)*6)},
 fail:sr=>{const s=sweep(sr),a=low(sr);return t=>a(Math.tanh(3*s(160*dec(t,1.2))),900)*dec(t,2)},
-// мотор: цикл в 1 секунду из 48 вспышек в цилиндрах, неравных по силе
+// engine: 1-second loop of 48 uneven cylinder firings
 engine:sr=>{const a=low(sr),b=low(sr),cyl=[1,.65,.85,.55];const f=t=>{const p=t*48%1,k=(t*48|0)%4,u=p/48;
 return Math.tanh(2.5*a(cyl[k]*dec(u,190)*(Math.sin(TAU*95*u)+.6*Math.sin(TAU*240*u)+white()*.7),1500))+b(white(),300)*.3};
 for(let i=0;i<sr/4;i++)f(.75+i/sr);return f},
 skid:sr=>{const a=low(sr),b=low(sr);return t=>{const x=white();return(a(x,2200)-b(x,900))*(1+.5*Math.sin(TAU*31*t))}}};
 const DUR={boom:2.2,gun:.5,rocket:1.3,hit:.45,crash:.7,pickup:.5,beep:.5,click:.12,crowd:2.8,fail:1.3,engine:1,skid:1};
-// какой сэмпл, высота, громкость, эхо
+// which sample, pitch, volume, echo
 const SFX={gun:['gun',1,.6,.35],rocket:['rocket',1,.6,.25],mine:['beep',1.8,.3,.2],boost:['rocket',.7,.75,.3],hit:['hit',1,.7,.2],crash:['crash',1,.7,.3],boom:['boom',1,1,.5],
 ammo:['click',.8,.6,.1],hp:['pickup',1,.35,.3],weapon:['pickup',.75,.4,.3],revive:['pickup',.5,.45,.5],empty:['click',1.6,.3,0],
 count:['beep',1,.45,.25],go:['beep',2,.5,.35],lap:['pickup',1.5,.4,.3],win:['crowd',1,.8,.4],lose:['fail',1,.45,.3]};
@@ -496,7 +496,7 @@ addEventListener('keydown',e=>{if(e.code=='KeyM'&&!e.repeat){muted=!muted;if(eng
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();
 if(music){if(document.hidden){if(!music.paused)music.pause()}
 else if(time>=0&&!over&&music.paused&&!musicFade){const p=music.play();if(p&&p.catch)p.catch(()=>{})}}});
-// чем дальше, тем тише и глуше, звук идёт с той стороны экрана, где событие
+// farther away means quieter and duller; panning follows the event on screen
 function sfx(name,p){if(!ac||ac.state!='running'||muted)return;let v=1,pan=0;
 if(p&&ships){const me=ships[0].p,d=p.distanceTo(me);if(d>70)return;v=1/(1+(d/18)**2);pan=T.MathUtils.clamp((p.x-me.x-p.z+me.z)/40,-.8,.8)}
 const t=ac.currentTime,key=v>.9?name:name+'f';if(t-(last[key]||0)<.07)return;last[key]=t;
@@ -510,14 +510,14 @@ eng.m.s.playbackRate.setTargetAtTime(.75+gear*.18+rev*.75+(gas?.08:0),t,.05);eng
 eng.m.g.gain.setTargetAtTime(on?(over?.08:.13+(gas?.1:0)):0,t,.1);
 eng.k.f.frequency.value=3500;eng.k.g.gain.setTargetAtTime(on&&sp>.3?Math.min(.13,Math.max(0,Math.abs(me.slip||0)-.2)*.3+(me.stun>0?.1:0)):0,t,.05)}
 
-// большой взрыв машины: вспышка, огненный шар, ударная волна, обломки, искры
+// big car explosion: flash, fireball, shockwave, debris, sparks
 let fx=[];
 const fxLight=new T.PointLight('#ff8a20',0,45,0);S.add(fxLight);
 const ringGeo=new T.RingGeometry(.8,1,48).rotateX(-Math.PI/2),bitGeo=new T.BoxGeometry(1,1,1);
 function addFx(o,life,upd){if(o)S.add(o);fx.push({o,life,t:0,upd})}
 function clearFx(){for(const f of fx)if(f.o){S.remove(f.o);f.o.material.dispose()}fx=[];fxLight.intensity=0}
 function fxStep(dt){const cur=fx;fx=[];for(const f of cur){f.t+=dt;const k=Math.min(1,f.t/f.life);f.upd(f,k,dt);if(k<1)fx.push(f);else if(f.o){S.remove(f.o);f.o.material.dispose()}}}
-// шейдеры готовятся заранее, чтобы первый взрыв не подвисал; эти материалы не удаляются
+// shaders are pre-warmed so the first explosion does not stutter; these materials are never disposed
 function warmFx(){const p=V(0,0,0);flare(p,'#fff',1,1,1);wave(p,'#fff',1,1);bit(p,'#fff',.1,0,1,true);R.compile(S,cam);for(const f of fx)S.remove(f.o);fx=[]}
 const spread=a=>(Math.random()-.5)*2*a;
 function flare(p,color,a,b,life,v){const m=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.position.copy(p);
@@ -537,21 +537,21 @@ for(let i=0;i<14;i++)bit(c,['#2a2630','#8a2014','#565060'][i%3],.35+Math.random(
 for(let i=0;i<30;i++)bit(c,i%2?'#ffe45c':'#ff7a10',.12,18,.5+Math.random()*.7,true);
 boom(c,24);
 fxLight.position.set(c.x,c.y+3,c.z);addFx(null,.7,(f,k)=>fxLight.intensity=8*(1-k)**2);
-// два запоздалых хлопка и пламя над остовом
+// two delayed pops and flames over the wreck
 for(const d of[.22,.45])addFx(null,d,(f,k)=>{if(k<1)return;const q=V(c.x+spread(1.8),c.y+spread(.5),c.z+spread(1.8));flare(q,'#ffb020',1,5,.3);boom(q,6);sfx('hit',q)});
 let next=.4;addFx(null,2.8,f=>{if(f.t<next)return;next+=.09;const q=V(c.x+spread(.8),c.y,c.z+spread(.8));puff(q,'#241a1c',1.1,V(spread(1),3+Math.random()*2,spread(1)));flare(q,'#ff6a00',1.4,.4,.35,V(0,3,0))})}
 function boom(p,n){for(let j=0;j<n;j++)puff(V(p.x+Math.random()*2-1,p.y+Math.random(),p.z+Math.random()*2-1),['#ff5a00','#ffb020','#2a1a18'][j%3],1.2+Math.random(),V(Math.random()*10-5,Math.random()*6,Math.random()*10-5))}
 const paint=(s,burnt)=>s.g.traverse(o=>{if(o.isMesh){o.material.color.copy(o.userData.orig[0]);o.material.emissive.copy(o.userData.orig[1]);if(burnt){o.material.color.multiplyScalar(.18);o.material.emissive.set('#000000')}}});
 function hurt(s,d,by){if(s.dead||s.safe>0||over)return;s.hp-=d;if(s.hp>0)return;
 s.hp=0;s.dead=time;sfx('boom',s.p);s.v*=.3;explode(s.p);if(s.k==0||by&&by.k==0)shake=1.6;
-note=by&&by!=s?`${by.n} → ${s.n}`:`${s.n} взорван`;noteT=1.5;paint(s,true)}
-// через 3 секунды машина чинится там же и 2,5 секунды неуязвима
+note=by&&by!=s?`${by.n} → ${s.n}`:`${s.n} destroyed`;noteT=1.5;paint(s,true)}
+// after 3 seconds the car repairs in place and is invulnerable for 2.5 seconds
 function revive(s){sfx('revive',s.p);s.dead=0;s.hp=100;s.safe=2.5;s.v=s.kx=s.kz=s.stun=0;s.weapon='gun';s.extra=0;s.boost=0;s.ammo=Math.max(s.ammo,3);
 s.p.copy(at(s.i,0,.9));s.a=s.va=Math.atan2(tan[s.i].x,tan[s.i].z);paint(s,false)}
 const shared={},once=(k,make)=>shared[k]||(shared[k]=make());
 const glowMat=(c,e)=>once(c,()=>{const m=new T.MeshStandardMaterial({color:c,flatShading:true});m.emissive.set(e);return m});
 function prop(geo,mat){const m=new T.Mesh(geo,mat);m.castShadow=true;S.add(m);return m}
-// вспышка у ствола, дымок и отдача
+// muzzle flash, smoke and recoil
 function muzzle(s,k){const f=new T.Group();for(const[c,w,z]of[['#ff6a00',2.6,2.6],['#ffd23c',1.7,2.9],['#ffffff',.9,2.4]]){
 const p=new T.Sprite(once('fl'+c,()=>new T.SpriteMaterial({map:glowTex,color:c,transparent:true,depthWrite:false,blending:T.AdditiveBlending})));p.position.set(0,.5,z);p.scale.setScalar(w*k);f.add(p)}
 s.g.add(f);setTimeout(()=>s.g.remove(f),70);
@@ -575,7 +575,7 @@ const facing=(s,p)=>p.clone().sub(s.p).normalize().dot(V(Math.sin(s.a),0,Math.co
 function think(s,dt){
 let goal=at(s.i+22,s.line);
 const foes=ships.filter(o=>o!=s&&!o.dead);
-// по пути подворачивают к нужному ящику, иначе толкают соседа впереди
+// steer toward the needed crate, otherwise ram the rival ahead
 const crate=crates.find(c=>{const d=gap(s.i,c.i);return c.wait<=0&&d>3&&d<30&&(c.type=='hp'?s.hp<75:c.type=='ammo'?s.ammo<4:s.weapon=='gun')});
 const prey=foes.find(o=>{const d=gap(s.i,o.i);return d>0&&d<12});
 if(crate)goal=crate.p;else if(prey)goal=prey.p;
@@ -620,7 +620,7 @@ for(const s of ships){if(s.dead&&time-s.dead>=3)revive(s);drive(s,dt)}
 const solid=ships.filter(s=>!s.dead);
 for(let a=0;a<solid.length;a++)for(let b=a+1;b<solid.length;b++)collide(solid[a],solid[b]);
 shots=shots.filter(h=>{
-if(h.rk){// ракета слегка доворачивает к цели впереди
+if(h.rk){// rocket gently homes in on the target ahead
 const t=ships.find(s=>s!=h.s&&!s.dead&&s.p.distanceTo(h.m.position)<18&&s.p.clone().sub(h.m.position).normalize().dot(h.d)>.7);
 if(t){h.d.lerp(t.p.clone().sub(h.m.position).setY(0).normalize(),Math.min(1,dt*4)).normalize();h.m.rotation.y=Math.atan2(h.d.x,h.d.z)}
 puff(h.m.position,'#ff8a3a',.5,V(0,.5,0))}
@@ -658,7 +658,7 @@ puff(V(s.p.x-fx*b-fz*side,s.p.y-d,s.p.z-fz*b+fx*side),s.hp<35?'#2a1c1c':'#e4dde8
 for(const c of crates){c.item.rotation.y+=dt*1.6;c.item.position.y=.35+Math.sin(time*3+c.p.x)*.15}
 for(const d of smoke){d.life-=dt*1.3;const l=Math.max(0,d.life),age=1-l;d.m.visible=l>0;d.m.material.opacity=l*(.4+.6*l)*Math.min(1,age*8+.3);d.m.material.rotation+=d.spin*dt;d.m.scale.setScalar(d.size*(1+age*3.2));d.m.position.addScaledVector(d.v,dt)}
 const me=ships[0];
-// после гибели игрока камера следит за самым крепким из выживших
+// after the player dies, the camera follows the toughest survivor
 look.lerp(me.p,1-Math.exp(-dt*7));cam.position.set(look.x+60,70,look.z+60);cam.lookAt(look);
 const c=sun.target.position.copy(look);for(const a of[sr,su]){const d=c.dot(a);c.addScaledVector(a,Math.round(d/texel)*texel-d)}sun.position.copy(c).add(sunDir);
 if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}
@@ -669,47 +669,63 @@ proj.copy(s.p);proj.y+=2.6;proj.project(cam);
 const rx=(proj.x+1)/2*innerWidth,ry=(1-proj.y)/2*innerHeight;
 let x=T.MathUtils.clamp(rx,38,innerWidth-38),y=T.MathUtils.clamp(ry,18,innerHeight-18);
 el.classList.toggle('off',x!=rx||y!=ry);
-// таблички не налезают друг на друга
+// keep nameplates from overlapping
 for(let n=0;n<5;n++)for(const[a,b]of placed)if(Math.abs(a-x)<72&&Math.abs(b-y)<26)y=b+(y<innerHeight/2?27:-27);
 placed.push([x,y]);
 el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
 const bar=el.querySelector('b');bar.style.width=s.hp+'%';bar.style.background=s.hp>60?'#4dff6a':s.hp>30?'#ffc21c':'#ff3b2a'});
 const place=[...ships].sort((a,b)=>b.prog-a.prog).indexOf(me)+1;
-hud.textContent=`Круг ${Math.min(LAPS,Math.max(1,Math.floor(me.prog/N)+1))}/${LAPS}\nМесто ${place}/${ships.length}\n${WEAPON[me.weapon]} ${me.weapon=='gun'?me.ammo:me.extra}`+(showFps?`\nКадров/с ${fps}`:'');
-msg.textContent=time<0?Math.ceil(-time):over?(over==me?'Победа!':`Победил ${over.n}`)+'\nR — заново':time<1?'Погнали!':me.dead?'Ремонт…':noteT>0?note:'';
+hud.textContent=`Lap ${Math.min(LAPS,Math.max(1,Math.floor(me.prog/N)+1))}/${LAPS}\nPosition ${place}/${ships.length}\n${WEAPON[me.weapon]} ${me.weapon=='gun'?me.ammo:me.extra}`+(showFps?`\nFPS ${fps}`:'');
+msg.textContent=time<0?Math.ceil(-time):over?(over==me?'Victory!':`${over.n} won`)+'\nR - restart':time<1?'GO!':me.dead?'Repairing…':noteT>0?note:'';
 engine(me);cheer(time);hell(dt);R.render(S,cam)}
 warmFx();reset(false);loop();unlock();
 }
-// ===== Меню перед стартом: машина и одна из трёх случайных трасс =====
-const CARS=[['Маслкар','#2f63d6'],['Зелёный болид','#35e85a'],['Синий болид','#3a9dff'],['Таран','#6a2fb0'],['Броневик','#e07a0c']];
-// замкнутая петля вокруг центра: не пересекает саму себя по построению
+// ===== Pre-race menu: car and one of three random tracks =====
+const CARS=[['Muscle Car','#2f63d6'],['Green Racer','#35e85a'],['Blue Racer','#3a9dff'],['Rammer','#6a2fb0'],['Armored Car','#e07a0c']];
+// closed loop around the center: never self-intersects by construction
 function loopPoints(c,n){const out=[],L=c.length;for(let i=0;i<n;i++){const u=i/n*L,j=u|0,t=u-j,[a,b,d,e]=[-1,0,1,2].map(k=>c[(j+k+L)%L]);
 out.push([0,1].map(x=>.5*(2*b[x]+(d[x]-a[x])*t+(2*a[x]-5*b[x]+4*d[x]-e[x])*t*t+(3*b[x]-a[x]-3*d[x]+e[x])*t*t*t)))}return out}
 function randomTrack(){for(let tries=0;tries<500;tries++){const c=[...Array(14)].map((_,i)=>{const a=Math.PI/2-(i+(Math.random()-.5)*.4)/14*Math.PI*2,r=30+Math.random()*32;return[Math.cos(a)*r*1.15,Math.sin(a)*r*.9]});
 const p=loopPoints(c,200);
-// далёкие друг от друга участки дороги не должны слипаться
+// distant sections of road must not overlap
 if(p.every((a,i)=>p.every((b,j)=>{const gap=Math.min(Math.abs(i-j),200-Math.abs(i-j));return gap<22||Math.hypot(a[0]-b[0],a[1]-b[1])>19})))return c}
 return[...Array(14)].map((_,i)=>{const a=Math.PI/2-i/14*Math.PI*2;return[Math.cos(a)*55,Math.sin(a)*42]})}
 {const tracks=[randomTrack(),randomTrack(),randomTrack()],menu=document.getElementById('menu');let car=0,track=0;
-const names=['Кольцо грешников','Пасть дьявола','Лавовый круг','Костяной серпантин','Чёртова петля','Пекло'].sort(()=>Math.random()-.5);
+const names=['Sinners Ring','Devils Maw','Lava Circle','Bone Serpent','Devils Loop','Inferno'].sort(()=>Math.random()-.5);
 const row=(id,items,set)=>{const box=document.getElementById(id);items.forEach((html,i)=>{const b=document.createElement('button');b.innerHTML=html;b.setAttribute('aria-pressed',i==0);
 b.onclick=()=>{set(i);[...box.children].forEach(x=>x.setAttribute('aria-pressed',x==b))};box.append(b)})};
 row('cars',CARS.map(([n])=>`<canvas width="240" height="160"></canvas>${n}`),i=>{car=i;label()});
 const label=()=>document.getElementById('carname').textContent=CARS[car][0];label();
-// крутящиеся 3D-машины: один рендерер рисует и большую картинку, и все кнопки
+// rotating 3D cars: one renderer draws both the hero view and all buttons
 let stop=()=>{};
 if(window.THREE){const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setSize(600,400,false);
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1.5,.1,100);cam.position.set(0,3.4,8.2);cam.lookAt(0,-.3,0);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1.5,.1,100);cam.position.set(0,2.7,7.8);cam.lookAt(0,.05,0);
 const sun=new T.DirectionalLight('#fff0d0',1);sun.position.set(4,8,6);const rim=new T.DirectionalLight('#ff4a00',.9);rim.position.set(-6,2,-5);scene.add(new T.HemisphereLight('#ffd0c0','#5a1a10',.85),sun,rim);
 const models=CARS.map(([,c],i)=>makeCar(c,i,scene));
-const disc=mesh(new T.CylinderGeometry(2.3,2.5,.2,40),'#2a1418',scene,0,-1.1,0),ring=mesh(new T.TorusGeometry(2.35,.06,8,48),'#ff6a00',scene,0,-.98,0);ring.rotation.x=Math.PI/2;ring.material.emissive.set('#ff4a00');
+// center each car on the pedestal with its wheels resting on top (-0.63)
+models.forEach(m=>{const b=new T.Box3().setFromObject(m.g),c=b.getCenter(new T.Vector3());m.g.position.set(-c.x,-.63-b.min.y,-c.z)});
+// pedestal: top surface exactly at wheel level (-0.63), car centered
+const ped=new T.Group();scene.add(ped);
+const dark=new T.MeshStandardMaterial({color:'#25151c',metalness:.75,roughness:.35});
+const inner=new T.MeshStandardMaterial({color:'#140b11',metalness:.55,roughness:.45});
+const glow=new T.MeshStandardMaterial({color:'#ff7a18',emissive:'#ff4a00',emissiveIntensity:1.4,metalness:.2,roughness:.35});
+const dim=new T.MeshStandardMaterial({color:'#8a3410',emissive:'#c83a00',emissiveIntensity:.45,metalness:.4,roughness:.5});
+const plinth=new T.Mesh(new T.CylinderGeometry(2.55,2.68,.14,64),dark);plinth.position.y=-.87;ped.add(plinth);
+const deck=new T.Mesh(new T.CylinderGeometry(2.32,2.42,.16,64),inner);deck.position.y=-.71;ped.add(deck);
+const addRing=(rad,tube,y,m)=>{const o=new T.Mesh(new T.TorusGeometry(rad,tube,10,64),m);o.rotation.x=Math.PI/2;o.position.y=y;ped.add(o)};
+addRing(2.33,.035,-.625,glow);addRing(2.61,.025,-.80,dim);addRing(1.6,.012,-.625,dim);
+for(let i=0;i<24;i++){const a=i*Math.PI/12,t=new T.Mesh(new T.BoxGeometry(.045,.015,.22),dim);t.position.set(Math.sin(a)*2.05,-.625,Math.cos(a)*2.05);t.rotation.y=a;ped.add(t)}
+const sc=document.createElement('canvas');sc.width=sc.height=128;const sk=sc.getContext('2d');
+const gr=sk.createRadialGradient(64,64,8,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.7)');gr.addColorStop(.55,'rgba(0,0,0,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');sk.fillStyle=gr;sk.fillRect(0,0,128,128);
+const sh=new T.Mesh(new T.PlaneGeometry(3.2,4.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-.622;ped.add(sh);
+const halo=new T.Mesh(new T.RingGeometry(2.7,3.4,64),new T.MeshBasicMaterial({color:'#ff4a00',transparent:true,opacity:.14,side:T.DoubleSide,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=-.95;ped.add(halo);
 const views=[document.getElementById('hero'),...document.querySelectorAll('#cars canvas')].map(c=>c.getContext('2d'));
 let id;const draw=ms=>{id=requestAnimationFrame(draw);const t=ms/1000;
 views.forEach((v,n)=>{const k=n?n-1:car;models.forEach((m,i)=>{m.g.visible=i==k;m.g.rotation.y=t*(n?.9:.7)+(n?i*.6:0);for(const w of m.wheels)w.w.rotation.x=t*5});
-disc.visible=ring.visible=!n;cam.zoom=n?1.45:1.15;cam.updateProjectionMatrix();r.render(scene,cam);v.clearRect(0,0,v.canvas.width,v.canvas.height);v.drawImage(r.domElement,0,0,v.canvas.width,v.canvas.height)})};
+ped.visible=!n;cam.zoom=n?1.2:.88;cam.updateProjectionMatrix();r.render(scene,cam);v.clearRect(0,0,v.canvas.width,v.canvas.height);v.drawImage(r.domElement,0,0,v.canvas.width,v.canvas.height)})};
 id=requestAnimationFrame(draw);stop=()=>{cancelAnimationFrame(id);r.dispose();r.forceContextLoss()}}
 row('tracks',tracks.map((c,i)=>`<svg viewBox="-80 -65 160 130"><polygon points="${loopPoints(c,120).join(' ')}"/><circle cx="${c[0][0]}" cy="${c[0][1]}" r="6"/></svg>${names[i]}`),i=>track=i);
-const go=document.getElementById('go');go.onclick=()=>{go.disabled=true;go.textContent='Загрузка…';armMusic();setTimeout(()=>{stop();menu.hidden=true;document.getElementById('back').hidden=false;startGame(car,tracks[track])},50)};
+const go=document.getElementById('go');go.onclick=()=>{go.disabled=true;go.textContent='Loading…';armMusic();setTimeout(()=>{stop();menu.hidden=true;document.getElementById('back').hidden=false;startGame(car,tracks[track])},50)};
 const back=document.getElementById('back');back.onclick=()=>location.reload();addEventListener('keydown',e=>{if(e.code=='Escape'&&menu.hidden)location.reload()})}
 </script>
 </body>
