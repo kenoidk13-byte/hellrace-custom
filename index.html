@@ -42,13 +42,10 @@ button{font:16px "Russo One",sans-serif;min-width:60px;height:54px;border:0;bord
 <div id="menu"><h1>Адские гонки</h1><canvas id="hero" width="600" height="400"></canvas><div id="carname"></div><div class="row" id="cars"></div><h2>Выбери трассу</h2><div class="row" id="tracks"></div><button id="go">СТАРТ</button></div>
 <button id="back" hidden>Меню</button>
 <div id="hud"></div><div id="msg"></div>
-<audio id="music" src="assets/01 Bad to the Bone.mp3" preload="auto"></audio>
+<audio id="music" preload="auto"></audio>
 <div id="pad"><button data-k="ArrowLeft" aria-label="Влево">◀</button><button data-k="ArrowRight" aria-label="Вправо">▶</button><button data-k="ArrowUp">Газ</button><button data-k="Space">Залп</button><button data-k="KeyR">Заново</button></div>
 <script src="assets/three.min.js"></script>
 <script src="assets/GLTFLoader.js"></script>
-<script src="assets/car-model.js"></script>
-<script src="assets/car2-model.js"></script>
-<script src="assets/car3-model.js"></script>
 <script>
 const T=window.THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
 // три пользовательские 3D-модели из GLB (встроены в JS, чтобы работало и с file://)
@@ -68,14 +65,26 @@ g.scale.setScalar(5);g.position.y=-.9;
 if(root)root.userData.exhaustBack=Math.min(2,Math.max(1.1,-new T.Box3().setFromObject(g).min.z*.7*.95));
 slot.add(g);
 }
+// модели подгружаются по одной после отрисовки меню, чтобы старт был мгновенным
 function loadCustomCar(){
-for(const[kind,b64]of[[0,window.CAR_GLB],[1,window.CAR_EXTRA_1],[2,window.CAR_EXTRA_2]]){
-if(!b64||!T.GLTFLoader)continue;
-try{const s=atob(b64),b=new Uint8Array(s.length);
-for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+if(!T.GLTFLoader)return;
+const jobs=[[0,'CAR_GLB','assets/car-model.js'],[1,'CAR_EXTRA_1','assets/car2-model.js'],[2,'CAR_EXTRA_2','assets/car3-model.js']];
+const next=i=>{
+if(i>=jobs.length)return;
+const[kind,varName,src]=jobs[i],el=document.createElement('script');
+el.src=src;el.async=true;
+el.onload=()=>{
+try{const b64=window[varName];if(!b64)throw new Error('нет данных');
+const s=atob(b64),b=new Uint8Array(s.length);
+for(let j=0;j<s.length;j++)b[j]=s.charCodeAt(j);
 new T.GLTFLoader().parse(b.buffer,'',gltf=>{customTemplates[kind]=gltf.scene;customSlots.forEach(attachCustom)},e=>console.warn('GLB',kind,e));
 }catch(e){console.warn('GLB',kind,e)}
-}
+setTimeout(()=>next(i+1),0);
+};
+el.onerror=()=>next(i+1);
+document.head.appendChild(el);
+};
+setTimeout(()=>next(0),0);
 }
 loadCustomCar();
 function mesh(g,c,p,x=0,y=0,z=0){const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
@@ -133,12 +142,19 @@ g.scale.setScalar(.7);
 g.traverse(m=>{if(m.isMesh){m.receiveShadow=false;m.material.side=T.FrontSide}});
 return{g,b,wheels}}
 
-// музыка «Bad to the Bone» стартует сразу после отсчёта 3-2-1 и играет до финиша
+// один из 5 треков выбирается случайно для каждой гонки и стартует сразу после отсчёта 3-2-1
+const TRACKS=['assets/01 Bad to the Bone.mp3','assets/02 Paranoid.mp3','assets/03 Highway Star.mp3',
+'assets/04 Peter Gunn.mp3','assets/05 Born to Be Wild.mp3'];
 const music=document.getElementById('music'),MUSIC_VOL=.45;
-let muted=false,musicFade=null;
+let muted=false,musicFade=null,curTrack=-1;
 const seek0=()=>{try{music.currentTime=0}catch(e){}},stopFade=()=>{if(musicFade){clearInterval(musicFade);musicFade=null}};
+function pickTrack(){// не повторяем предыдущий трек подряд
+let n=Math.floor(Math.random()*TRACKS.length);
+if(n===curTrack)n=(n+1+Math.floor(Math.random()*(TRACKS.length-1)))%TRACKS.length;
+curTrack=n;music.src=TRACKS[n];music.load();
+}
 function armMusic(){// разблокировка в жесте пользователя (кнопка СТАРТ)
-if(!music)return;stopFade();music.volume=0;seek0();const p=music.play();if(p&&p.catch)p.catch(()=>{})}
+if(!music)return;pickTrack();stopFade();music.volume=0;seek0();const p=music.play();if(p&&p.catch)p.catch(()=>{})}
 function startMusic(){// точный старт на «Погнали!»
 if(!music)return;stopFade();seek0();music.volume=muted?0:MUSIC_VOL;
 const p=music.play();if(p&&p.catch)p.catch(()=>{})}
@@ -422,7 +438,7 @@ k.fillStyle='#fff';k.font='bold 32px "Russo One",sans-serif';k.textAlign='center
 const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));tag.scale.set(3.2,.8,1);tag.position.y=2.4;g.add(tag);
 return{g,p,type,item,wait:0}});
 let mines=[];
-function reset(){stopMusic(0);tick=9;clearFx();shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
+function reset(newTrack=true){stopMusic(0);if(newTrack)armMusic();tick=9;clearFx();shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
 crates.forEach(c=>{c.wait=0;c.g.visible=true});
 ships=names.map((n,k)=>{const i=N-8-Math.ceil(k/2)*7,off=[0,-3,3,-3,3][k],a=Math.atan2(tan[i].x,tan[i].z),m=models[k];
 m.g.visible=true;m.b.rotation.z=0;m.g.traverse(o=>{if(o.isMesh){o.material.color.copy(o.userData.orig[0]);o.material.emissive.copy(o.userData.orig[1])}});
@@ -662,7 +678,7 @@ const place=[...ships].sort((a,b)=>b.prog-a.prog).indexOf(me)+1;
 hud.textContent=`Круг ${Math.min(LAPS,Math.max(1,Math.floor(me.prog/N)+1))}/${LAPS}\nМесто ${place}/${ships.length}\n${WEAPON[me.weapon]} ${me.weapon=='gun'?me.ammo:me.extra}`+(showFps?`\nКадров/с ${fps}`:'');
 msg.textContent=time<0?Math.ceil(-time):over?(over==me?'Победа!':`Победил ${over.n}`)+'\nR — заново':time<1?'Погнали!':me.dead?'Ремонт…':noteT>0?note:'';
 engine(me);cheer(time);hell(dt);R.render(S,cam)}
-warmFx();reset();loop();unlock();
+warmFx();reset(false);loop();unlock();
 }
 // ===== Меню перед стартом: машина и одна из трёх случайных трасс =====
 const CARS=[['Маслкар','#2f63d6'],['Зелёный болид','#35e85a'],['Синий болид','#3a9dff'],['Таран','#6a2fb0'],['Броневик','#e07a0c']];
