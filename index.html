@@ -246,7 +246,12 @@ const m=mesh(g,'#ffffff');m.material.map=tex;m.castShadow=false}
 for(const s of[-1,1]){
 strip(s*W,s*W,-4,0,'#1c0f10');
 for(let i=0;i<N;i+=8){if(i%24==0){const p=at(i,s*(W+1.3),.4);mesh(new T.CylinderGeometry(.45,.6,1.8,8),'#3a2a2c',S,p.x,p.y,p.z);mesh(new T.ConeGeometry(.3,1.1,6),'#e6dac2',S,p.x,1.85,p.z)}}}
-for(let k=0;k<13;k++){const p=at(3,-W+(k+.5)*2*W/13,.06);mesh(new T.BoxGeometry(2*W/13,.05,1.3),k%2?'#fff':'#111',S,p.x,p.y,p.z)}
+// start/finish checkered band: quads placed directly on the road cross-section, so it never zigzags
+{const cols=16,v=[],c=[],n=[];
+const quad=(i0,i1,s0,s1,shade)=>{for(const p of[at(i0,s0,.06),at(i0,s1,.06),at(i1,s0,.06),at(i0,s1,.06),at(i1,s1,.06),at(i1,s0,.06)]){v.push(p.x,p.y,p.z);n.push(0,1,0);c.push(shade,shade,shade)}};
+for(let r=0;r<2;r++)for(let k=0;k<cols;k++)quad(2+r,3+r,-W+k*2*W/cols,-W+(k+1)*2*W/cols,(r+k)%2?.92:.05);
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}));m.castShadow=false;S.add(m)}
 // Track details
 const rnd=a=>(Math.random()-.5)*a,dummy=new T.Object3D(),col=new T.Color();
 function inst(geo,n,set){const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.8}),n);
