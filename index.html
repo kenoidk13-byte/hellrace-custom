@@ -232,10 +232,6 @@ for(let i=0;i<7000;i++){const x=r()*1024,y=r()*1024,d=3+r()*4;stone(x+1.5,y+2,d,
 // cracks filled with tar
 k.lineCap=k.lineJoin='round';for(let i=0;i<5;i++){const p=[[120+r()*780,r()*1024]];for(let j=0;j<9;j++){const[x,y]=p[j];p.push([x+r()*56-28,y+14+r()*26])}
 wrap(0,0,(a,b)=>{k.strokeStyle='rgba(22,20,28,.75)';k.lineWidth=4+i%3;k.beginPath();p.forEach(([x,y])=>k.lineTo(x+a,y+b));k.stroke()})}
-// tire ruts and skid marks blending seamlessly from tile to tile
-for(const[x,w,a]of[[320,170,.3],[704,170,.3]]){const g=k.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,'rgba(18,14,22,0)');g.addColorStop(.5,`rgba(18,14,22,${a})`);g.addColorStop(1,'rgba(18,14,22,0)');k.fillStyle=g;k.fillRect(x-w/2,0,w,1024)}
-for(let i=0;i<8;i++){const x=[285,365,665,745][i%4]+r()*40-20,amp=8+r()*26,ph=r()*6,y0=r()*1024,len=350+r()*600;
-wrap(0,0,(a,b)=>{k.strokeStyle=`rgba(14,11,18,${.16+(i%3)*.08})`;k.lineWidth=11+i%3*3;k.beginPath();for(let t=0;t<=len;t+=16)k.lineTo(a+x+amp*Math.sin((y0+t)/1024*Math.PI*2+ph),b+y0+t);k.stroke()})}
 // road markings: edges
 k.fillStyle='rgba(40,12,14,.8)';k.fillRect(76,0,24,1024);k.fillRect(924,0,24,1024);
 
