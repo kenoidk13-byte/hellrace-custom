@@ -470,7 +470,7 @@ k.fillStyle='#fff';k.font='bold 32px "Russo One",sans-serif';k.textAlign='center
 const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));tag.scale.set(3.2,.8,1);tag.position.y=2.4;g.add(tag);
 return{g,p,type,item,wait:0}});
 let mines=[];
-function reset(newTrack=true){stopMusic(0);if(newTrack)armMusic();tick=9;clearFx();if(ships)ships.forEach(clearWreck);shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
+function reset(newTrack=true){if(newTrack){stopMusic(0);armMusic()}tick=9;clearFx();if(ships)ships.forEach(clearWreck);shots.forEach(s=>S.remove(s.m));mines.forEach(s=>S.remove(s.m));shots=[];mines=[];time=-3;over=null;shake=noteT=0;
 crates.forEach(c=>{c.wait=0;c.g.visible=true});
 // all five cars start side by side on one line
 ships=names.map((n,k)=>{const i=N-8,off=[0,-3,3,-6,6][k],a=Math.atan2(tan[i].x,tan[i].z),m=models[k];
@@ -596,7 +596,7 @@ for(const b of list){b.cx/=b.n;b.cy/=b.n;b.cz/=b.n;
  const p=b.p;for(let i=0;i<p.length;i+=3){p[i]-=b.cx;p[i+1]-=b.cy;p[i+2]-=b.cz}}
 // lower, central chunks stay as the chassis; outer panels and wheels drop off one by one
 list.sort((a,b)=>(Math.abs(a.cx)*1.2+Math.max(0,a.cy)*2+Math.abs(a.cz)*.5)-(Math.abs(b.cx)*1.2+Math.max(0,b.cy)*2+Math.abs(b.cz)*.5));
-const wreck=new T.Group();wreck.position.copy(origin).setY(origin.y-.12);wreck.rotation.set(spread(.06),0,spread(.07));S.add(wreck);s.wreck=wreck;
+const wreck=new T.Group();wreck.position.copy(origin).setY(origin.y-.12);wreck.rotation.set(spread(.06),s.a+spread(.2),spread(.07));S.add(wreck);s.wreck=wreck;
 const pieces=wreck.userData.pieces=[];
 list.forEach((b,idx)=>{
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
